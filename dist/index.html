@@ -3653,6 +3653,15 @@ JOJO.nextChapter = function (id) {
         switch (eff.type) {
           case "damage": {
             const dmgEv = this.dealDamage(actor, foe, eff, false);
+            const direct = dmgEv.filter((e) => e.kind === "damage" && !e.reflected && !e.counter && !e.double);
+            if (direct.length > 1) {
+              direct.forEach((e) => { e.quiet = true; });
+              dmgEv.push({
+                kind: "damageSummary", side: foe.key,
+                value: direct.reduce((a, b) => a + b.value, 0),
+                hits: direct.length, crit: direct.some((e) => e.crit)
+              });
+            }
             ev.push.apply(ev, dmgEv);
             break;
           }
@@ -5062,14 +5071,25 @@ JOJO.nextChapter = function (id) {
             this.hurt(ev.side);
             this.applyHpNow();
             if (ev.crit) JOJO.sfx.crit(); else if (ev.value > 0) JOJO.sfx.hit();
+            if (!ev.quiet) {
+              this.addLog(
+                (ev.side === "p" ? this.b.p.name : this.b.e.name) + " recibe " + ev.value +
+                (ev.crit ? " ¡CRÍTICO!" : "") + (ev.dot ? " [" + ev.dot + "]" : "") +
+                (ev.reflected ? " [reflejado]" : "") + (ev.double ? " [duplicado]" : "") + (ev.counter ? " [contraataque]" : "") +
+                (ev.self ? " [desgaste]" : ""),
+                ev.side === "p" ? "warn" : "good"
+              );
+            }
+            await sleep(ev.crit ? 300 : ev.quiet ? 120 : 200);
+            break;
+          }
+          case "damageSummary": {
             this.addLog(
               (ev.side === "p" ? this.b.p.name : this.b.e.name) + " recibe " + ev.value +
-              (ev.crit ? " ¡CRÍTICO!" : "") + (ev.dot ? " [" + ev.dot + "]" : "") +
-              (ev.reflected ? " [reflejado]" : "") + (ev.double ? " [duplicado]" : "") + (ev.counter ? " [contraataque]" : "") +
-              (ev.self ? " [desgaste]" : ""),
+              " de daño en " + ev.hits + " golpes" + (ev.crit ? " ¡con CRÍTICO!" : ""),
               ev.side === "p" ? "warn" : "good"
             );
-            await sleep(ev.crit ? 330 : 200);
+            await sleep(160);
             break;
           }
           case "heal": {
@@ -5084,8 +5104,7 @@ JOJO.nextChapter = function (id) {
           }
           case "sp": {
             this.applyHpNow();
-            if (ev.value > 0) this.addLog("Energía +" + ev.value, "good");
-            await sleep(90);
+            await sleep(40);
             break;
           }
           case "status": {
