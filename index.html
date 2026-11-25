@@ -81,6 +81,12 @@
       <div class="round-chip" id="roundChip">Asalto 1</div>
     </div>
 
+    <div class="matchup" id="matchup">
+      <span class="mu-side p" id="muP">—</span>
+      <span class="mu-vs">VS</span>
+      <span class="mu-side e" id="muE">—</span>
+    </div>
+
     <div class="arena">
       <div class="fighter player" id="fighterP">
         <div class="fighter-head">
@@ -115,10 +121,20 @@
       </div>
     </div>
 
+    <div class="ability-head">
+      <span class="ah-kicker">HABILIDADES DE</span>
+      <span class="ah-owner" id="abilityOwner">—</span>
+      <span class="ah-stand" id="abilityStand">—</span>
+    </div>
     <div class="actionbar" id="actionBar"></div>
+    <div class="utilbar">
+      <button class="util" id="btnFocus"><b>5</b> Concentrarse · +22 energía</button>
+      <button class="util" id="btnIntel"><b>i</b> Analizar rival</button>
+      <span class="util-info" id="battleFootInfo">—</span>
+    </div>
     <div class="battle-foot">
       <span>Teclas <b>1-4</b> habilidades · <b>5</b> concentrarse · <b>Esc</b> huir</span>
-      <span id="battleFootInfo">—</span>
+      <span id="muMini">—</span>
     </div>
   </section>
 
@@ -144,9 +160,12 @@
       <h2>Combate libre</h2>
       <p>Elige tu luchador, elige el rival y la dificultad. Todos los Stands están disponibles.</p>
     </div>
+    <div class="vs-matchup" id="vsMatchup">— <em>VS</em> —</div>
     <div class="versus-grid">
       <div class="vs-col">
-        <div class="vs-label">Tu luchador <span id="vsPickA" class="pick-name">—</span></div>
+        <div class="vs-label">Tu luchador</div>
+        <div class="vs-chosen" id="vsChosenA"></div>
+        <input id="searchA" class="search vs-search" placeholder="Buscar personaje o Stand…" autocomplete="off" />
         <div class="picker" id="pickerA"></div>
       </div>
       <div class="vs-mid">
@@ -165,7 +184,9 @@
         <button class="menu-btn primary" id="vsFight"><span class="k">VS</span><span class="lbl">¡Pelear!</span></button>
       </div>
       <div class="vs-col">
-        <div class="vs-label">Rival <span id="vsPickB" class="pick-name">—</span></div>
+        <div class="vs-label">Rival</div>
+        <div class="vs-chosen" id="vsChosenB"></div>
+        <input id="searchB" class="search vs-search" placeholder="Buscar rival o Stand…" autocomplete="off" />
         <div class="picker" id="pickerB"></div>
       </div>
     </div>

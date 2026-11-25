@@ -394,9 +394,34 @@
     const s = ui.state.versus;
     if (!s.a) s.a = "jotaro";
     if (!s.b) s.b = "dio3";
-    const paint = function (containerId, side) {
-      const el = $(containerId);
-      el.innerHTML = JOJO.roster.map(function (c) {
+    if (!s.search) s.search = { a: "", b: "" };
+
+    const filter = function (q) {
+      const needle = (q || "").trim().toLowerCase();
+      return JOJO.roster.filter(function (c) {
+        if (!needle) return true;
+        const hay = (c.name + " " + c.stand + " " + c.role + " " + (c.tags || []).join(" ") + " parte " + c.part).toLowerCase();
+        return hay.indexOf(needle) >= 0;
+      });
+    };
+
+    const paintChosen = function (side) {
+      const c = JOJO.byId(s[side]);
+      const el = $(side === "a" ? "vsChosenA" : "vsChosenB");
+      if (!c) { el.innerHTML = '<div class="vc-name">—</div>'; return; }
+      el.innerHTML =
+        '<div class="vc-name" style="color:' + c.color + '">' + esc(c.name) + "</div>" +
+        '<div class="vc-stand">' + esc(c.stand) + "</div>" +
+        '<div class="vc-abils">' + c.abilities.map(function (a) {
+          return "<span>" + esc(a.name) + "</span>";
+        }).join("") + "</div>" +
+        '<div class="vc-meta">Parte ' + c.part + " · " + esc(c.role) + " · " + c.hp + " PV · " + c.atk + " ATQ · " + c.spd + " VEL</div>";
+    };
+
+    const paintList = function (side) {
+      const el = $(side === "a" ? "pickerA" : "pickerB");
+      const list = filter(ui.state.versus.search[side]);
+      el.innerHTML = list.map(function (c) {
         return (
           '<button class="pick ' + (s[side] === c.id ? "sel" : "") + '" data-char="' + c.id + '">' +
             '<span class="pk-name">' + esc(c.name) + "</span>" +
@@ -404,22 +429,53 @@
             '<span class="pk-part">PARTE ' + c.part + "</span>" +
           "</button>"
         );
-      }).join("");
-      el.querySelectorAll("[data-char]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          s[side] = b.getAttribute("data-char");
+      }).join("") || '<p class="pick-empty">Sin resultados. Prueba otro nombre o Stand.</p>';
+      el.querySelectorAll("[data-char]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          s[side] = btn.getAttribute("data-char");
           JOJO.sfx.select();
-          paint(containerId, side);
-          const c = JOJO.byId(s[side]);
-          $(side === "a" ? "vsPickA" : "vsPickB").textContent = c.name + " · " + c.stand;
+          paintList(side);
+          paintChosen(side);
+          paintMatchup();
         });
       });
     };
-    paint("pickerA", "a");
-    paint("pickerB", "b");
-    const a = JOJO.byId(s.a), b = JOJO.byId(s.b);
-    $("vsPickA").textContent = a ? a.name + " · " + a.stand : "—";
-    $("vsPickB").textContent = b ? b.name + " · " + b.stand : "—";
+
+    const paintMatchup = function () {
+      const a = JOJO.byId(s.a), b = JOJO.byId(s.b);
+      $("vsMatchup").innerHTML =
+        '<span class="mu-a">' + (a ? esc(a.name) : "—") + "</span>" +
+        "<em>VS</em>" +
+        '<span class="mu-b">' + (b ? esc(b.name) : "—") + "</span>";
+    };
+
+    paintChosen("a");
+    paintChosen("b");
+    paintList("a");
+    paintList("b");
+    paintMatchup();
+
+    const bindSearch = function (side) {
+      const input = $(side === "a" ? "searchA" : "searchB");
+      input.value = ui.state.versus.search[side] || "";
+      input.oninput = function () {
+        ui.state.versus.search[side] = input.value;
+        paintList(side);
+      };
+      input.onkeydown = function (ev) {
+        if (ev.key !== "Enter") return;
+        ev.preventDefault();
+        const first = filter(input.value)[0];
+        if (!first) return;
+        s[side] = first.id;
+        JOJO.sfx.confirm();
+        paintList(side);
+        paintChosen(side);
+        paintMatchup();
+      };
+    };
+    bindSearch("a");
+    bindSearch("b");
     $("vsDiff").value = JOJO.save.load().difficulty;
   };
 

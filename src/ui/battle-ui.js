@@ -44,6 +44,17 @@
 
       this.paintSide("p", hero);
       this.paintSide("e", foe);
+      $("muP").innerHTML = esc(hero.name) + "<span>" + esc(hero.stand) + "</span>";
+      $("muE").innerHTML = esc(foe.name) + "<span>" + esc(foe.stand) + "</span>";
+      const mode = opts.chapter
+        ? "Parte " + opts.chapter.season.roman + " · Episodio " + opts.chapter.n + " — " + opts.chapter.title
+        : "Combate libre";
+      $("muMini").textContent = mode;
+      $("abilityOwner").textContent = hero.name;
+      $("abilityStand").textContent = hero.stand;
+      const self0 = this;
+      $("btnFocus").onclick = function () { self0.playerAct(-1); };
+      $("btnIntel").onclick = function () { JOJO.ui.openCharacter(self0.b.e.ch.id); };
       this.render();
       JOJO.ui.show("battle");
       JOJO.sfx.confirm();
@@ -138,23 +149,21 @@
             (a.cd > 0 ? '<span class="ab-cd">CD ' + a.cd + "T</span>" : "") +
           "</button>"
         );
-      }).join("") +
-      '<button class="abil" id="btnFocus" ' + (canAct ? "" : "disabled") + '>' +
-        '<span class="ab-name">Concentrarse</span>' +
-        '<span class="ab-desc">Recupera 22 de energía y cede el turno. Úsalo si te quedas sin Stand.</span>' +
-      '</button>' +
-      '<button class="abil" id="btnIntel"><span class="ab-name">Analizar rival</span>' +
-        '<span class="ab-desc">Ver Stand, habilidades y stats del enemigo.</span></button>';
+      }).join("");
 
       const self = this;
-      bar.querySelectorAll("[data-ab]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          self.playerAct(parseInt(b.getAttribute("data-ab"), 10));
+      bar.querySelectorAll("[data-ab]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          self.playerAct(parseInt(btn.getAttribute("data-ab"), 10));
         });
       });
-      $("btnFocus").addEventListener("click", function () { self.playerAct(-1); });
+
+      $("abilityOwner").textContent = this.b.p.ch.name;
+      $("abilityStand").textContent = this.b.p.ch.stand;
+      const focus = $("btnFocus");
+      if (focus) focus.disabled = !canAct;
       const intel = $("btnIntel");
-      if (intel) intel.addEventListener("click", function () { JOJO.ui.openCharacter(self.b.e.ch.id); });
+      if (intel) intel.disabled = false;
     },
 
     addLog: function (text, cls) {

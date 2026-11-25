@@ -16,7 +16,8 @@ enemigo por enemigo, hasta el final de *Stone Ocean*.
 
 - **Todos los Stands son jugables** con sus 4 habilidades propias (**316 habilidades**, 579 efectos).
 - **Modo historia**: diálogos, jefes por episodio y progreso guardado (Partes I–VI).
-- **Combate libre**: cualquier luchador contra cualquier otro, 4 dificultades.
+- **Combate libre**: buscador de personaje por nombre o Stand, ficha del elegido con sus
+  habilidades y enfrentamiento cara a cara (4 dificultades).
 - **Archivo de Stands**: fichas con stats hexagonales, pasivas, habilidades y lore.
 - Sin dependencias, sin imágenes externas: HTML + CSS + JavaScript puro.
 
@@ -63,7 +64,8 @@ Ese archivo se puede abrir con doble clic (`file://`) o servirse desde
 ## Sistema de combate
 
 - Turnos por **velocidad** (con variación). Cada luchador tiene PV, energía y 4 habilidades
-  con coste y enfriamiento.
+  con coste y enfriamiento. La barra de acción muestra **solo las habilidades del personaje
+  en combate** (con su nombre y el de su Stand); concentrarse y analizar van aparte.
 - **Estados**: aturdido, congelado, sangrado, veneno, quemadura, ciego, debilitado,
   regeneración, reflejo, esquiva, alma robada.
 - **Especiales icónicos**: parada de tiempo (*The World*, *Star Platinum*), borrado de

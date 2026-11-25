@@ -238,7 +238,75 @@ body{
   border:1px solid var(--gold); color:var(--gold); padding:4px 10px;
 }
 
-.arena{display:grid; grid-template-columns:1fr minmax(260px,1.1fr) 1fr; gap:14px; align-items:start}
+.matchup{
+  display:flex; align-items:center; justify-content:center; gap:14px;
+  margin:0 0 12px; padding:7px 12px; border-top:2px solid var(--line); border-bottom:2px solid var(--line);
+  background:linear-gradient(90deg, rgba(25,207,196,.10), transparent 35%, transparent 65%, rgba(230,22,127,.12));
+}
+.matchup .mu-side{
+  font-family:var(--font-head); font-size:clamp(14px,2vw,22px); letter-spacing:.05em;
+  text-transform:uppercase; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.matchup .mu-side.p{color:var(--teal); text-align:right; flex:1}
+.matchup .mu-side.e{color:var(--magenta-2); text-align:left; flex:1}
+.matchup .mu-side span{display:block; font-family:var(--font-body); font-size:9px; letter-spacing:.18em; color:#8f887e; margin-top:3px}
+.matchup .mu-vs{
+  font-family:var(--font-head); font-size:12px; color:var(--ink); background:var(--gold);
+  padding:3px 7px; letter-spacing:.06em; transform:skewX(-6deg); flex:none;
+}
+
+/* cabecera de la barra de habilidades */
+.ability-head{
+  display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+  margin:16px 0 7px; padding-left:2px;
+}
+.ah-kicker{font-size:9.5px; letter-spacing:.3em; text-transform:uppercase; color:#8f887e}
+.ah-owner{
+  font-family:var(--font-head); font-size:19px; letter-spacing:.04em; text-transform:uppercase;
+  color:var(--paper); line-height:1;
+}
+.ah-stand{font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold)}
+.ah-stand::before{content:"· "; color:#8f887e}
+
+/* utilidades fuera de la barra de habilidades */
+.utilbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:9px}
+.util{
+  background:rgba(0,0,0,.4); color:#c9c0b2; border:1px dashed rgba(244,234,216,.22);
+  padding:6px 10px; font-family:var(--font-body); font-size:10.5px; letter-spacing:.1em;
+  text-transform:uppercase; cursor:pointer; transition:.14s;
+}
+.util:hover{border-color:var(--gold); color:var(--gold)}
+.util b{color:var(--magenta-2); font-family:var(--font-head); font-size:12px; margin-right:4px}
+.util-info{margin-left:auto; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal)}
+
+/* versus: nombre grande del elegido y buscador */
+.vs-matchup{
+  display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;
+  font-family:var(--font-head); font-size:clamp(16px,2.4vw,26px); letter-spacing:.04em;
+  text-transform:uppercase; margin:0 0 14px; padding:9px 12px;
+  border-top:2px solid var(--line); border-bottom:2px solid var(--line);
+  background:linear-gradient(90deg, rgba(25,207,196,.08), rgba(8,8,12,0), rgba(230,22,127,.10));
+}
+.vs-matchup .mu-a{color:var(--teal)}
+.vs-matchup .mu-b{color:var(--magenta-2)}
+.vs-matchup em{font-style:normal; font-size:12px; background:var(--gold); color:var(--ink); padding:3px 8px; transform:skewX(-6deg)}
+.vs-chosen{
+  border:2px solid rgba(244,234,216,.2); background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(0,0,0,.45));
+  padding:10px 12px; margin-bottom:8px; min-height:86px;
+}
+.vs-chosen .vc-name{font-family:var(--font-head); font-size:23px; line-height:1; text-transform:uppercase}
+.vs-chosen .vc-stand{font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); margin-top:3px}
+.vs-chosen .vc-abils{display:flex; flex-wrap:wrap; gap:4px; margin-top:8px}
+.vs-chosen .vc-abils span{
+  font-size:9px; letter-spacing:.05em; text-transform:uppercase; padding:2px 6px;
+  border:1px solid rgba(244,234,216,.22); color:#c9c0b2;
+}
+.vs-chosen .vc-meta{font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:#8f887e; margin-top:6px}
+.vs-search{margin-bottom:7px; font-size:11.5px}
+.pick-empty{margin:8px; font-size:11px; color:#8f887e}
+.picker{max-height:460px}
+.arena{display:grid;
+ grid-template-columns:1fr minmax(260px,1.1fr) 1fr; gap:14px; align-items:start}
 .fighter{
   border:2px solid var(--line); background:linear-gradient(170deg, rgba(255,255,255,.07), rgba(0,0,0,.45));
   padding:12px; position:relative; overflow:hidden; transition:.2s;
@@ -320,11 +388,11 @@ body{
 .turn-banner.you{color:var(--teal)}
 .turn-banner.foe{color:var(--magenta-2)}
 
-.actionbar{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:14px}
-@media (min-width:1180px){.actionbar{grid-template-columns:repeat(6,1fr)}}
+.actionbar{display:grid; grid-template-columns:repeat(4,1fr); gap:9px}
+@media (max-width:1180px){.actionbar{grid-template-columns:repeat(2,1fr)}}
 .battle-foot{
   display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap;
-  margin-top:12px; padding-top:9px; border-top:1px solid var(--line);
+  margin-top:9px; padding-top:8px; border-top:1px solid var(--line);
   font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:#8f887e;
 }
 .battle-foot b{color:var(--gold)}
@@ -531,18 +599,31 @@ body{
   #app{padding:14px 12px 90px}
   .arena{grid-template-columns:1fr; gap:8px}
   .arena-mid{min-height:0}
-  .impact{min-height:46px; font-size:20px; padding:4px}
-  .log{min-height:90px; max-height:150px; font-size:11px}
-  .fighter{padding:8px 9px}
-  .sigil{height:88px; margin-bottom:7px}
-  .sigil-kanji{font-size:44px}
+  .impact{min-height:40px; font-size:18px; padding:3px}
+  .log{min-height:70px; max-height:120px; font-size:10.5px}
+  .fighter{
+    display:grid; grid-template-columns:78px 1fr; grid-template-areas:"head head" "sigil bars" "chips chips";
+    gap:6px 10px; padding:8px 9px; align-items:center;
+  }
+  .fighter-head{grid-area:head; margin-bottom:0}
+  .sigil{grid-area:sigil; height:78px; margin:0}
+  .sigil-kanji{font-size:30px; text-shadow:2px 2px 0 rgba(0,0,0,.6)}
+  .sigil::after{font-size:7px; letter-spacing:.1em; bottom:2px}
+  .bars{grid-area:bars}
+  .chips{grid-area:chips; margin-top:0}
   .fi-name{font-size:17px}
   .bar{height:15px}
   .bar.sp{height:10px}
   .title-logo{font-size:clamp(70px,26vw,140px)}
-  .actionbar{grid-template-columns:1fr 1fr; gap:6px; position:sticky; bottom:6px;
+  .actionbar{grid-template-columns:1fr 1fr; gap:6px;
     background:linear-gradient(180deg, rgba(8,8,12,.55), rgba(8,8,12,.97) 32%);
     padding:8px 2px 6px; z-index:12; margin-top:8px}
+  .utilbar{position:sticky; bottom:0; background:rgba(8,8,12,.96); padding:6px 0; z-index:12}
+  .util{padding:5px 8px; font-size:9px}
+  .util-info{display:none}
+  .ah-owner{font-size:16px}
+  .matchup{gap:8px; padding:5px 8px}
+  .matchup .mu-side{font-size:12px}
   .abil{padding:7px 8px}
   .abil .ab-name{font-size:11px; padding-right:40px}
   .abil .ab-desc, .abil .ab-cry{display:none}
@@ -638,6 +719,12 @@ body{
       <div class="round-chip" id="roundChip">Asalto 1</div>
     </div>
 
+    <div class="matchup" id="matchup">
+      <span class="mu-side p" id="muP">—</span>
+      <span class="mu-vs">VS</span>
+      <span class="mu-side e" id="muE">—</span>
+    </div>
+
     <div class="arena">
       <div class="fighter player" id="fighterP">
         <div class="fighter-head">
@@ -672,10 +759,20 @@ body{
       </div>
     </div>
 
+    <div class="ability-head">
+      <span class="ah-kicker">HABILIDADES DE</span>
+      <span class="ah-owner" id="abilityOwner">—</span>
+      <span class="ah-stand" id="abilityStand">—</span>
+    </div>
     <div class="actionbar" id="actionBar"></div>
+    <div class="utilbar">
+      <button class="util" id="btnFocus"><b>5</b> Concentrarse · +22 energía</button>
+      <button class="util" id="btnIntel"><b>i</b> Analizar rival</button>
+      <span class="util-info" id="battleFootInfo">—</span>
+    </div>
     <div class="battle-foot">
       <span>Teclas <b>1-4</b> habilidades · <b>5</b> concentrarse · <b>Esc</b> huir</span>
-      <span id="battleFootInfo">—</span>
+      <span id="muMini">—</span>
     </div>
   </section>
 
@@ -701,9 +798,12 @@ body{
       <h2>Combate libre</h2>
       <p>Elige tu luchador, elige el rival y la dificultad. Todos los Stands están disponibles.</p>
     </div>
+    <div class="vs-matchup" id="vsMatchup">— <em>VS</em> —</div>
     <div class="versus-grid">
       <div class="vs-col">
-        <div class="vs-label">Tu luchador <span id="vsPickA" class="pick-name">—</span></div>
+        <div class="vs-label">Tu luchador</div>
+        <div class="vs-chosen" id="vsChosenA"></div>
+        <input id="searchA" class="search vs-search" placeholder="Buscar personaje o Stand…" autocomplete="off" />
         <div class="picker" id="pickerA"></div>
       </div>
       <div class="vs-mid">
@@ -722,7 +822,9 @@ body{
         <button class="menu-btn primary" id="vsFight"><span class="k">VS</span><span class="lbl">¡Pelear!</span></button>
       </div>
       <div class="vs-col">
-        <div class="vs-label">Rival <span id="vsPickB" class="pick-name">—</span></div>
+        <div class="vs-label">Rival</div>
+        <div class="vs-chosen" id="vsChosenB"></div>
+        <input id="searchB" class="search vs-search" placeholder="Buscar rival o Stand…" autocomplete="off" />
         <div class="picker" id="pickerB"></div>
       </div>
     </div>
@@ -4703,9 +4805,34 @@ JOJO.nextChapter = function (id) {
     const s = ui.state.versus;
     if (!s.a) s.a = "jotaro";
     if (!s.b) s.b = "dio3";
-    const paint = function (containerId, side) {
-      const el = $(containerId);
-      el.innerHTML = JOJO.roster.map(function (c) {
+    if (!s.search) s.search = { a: "", b: "" };
+
+    const filter = function (q) {
+      const needle = (q || "").trim().toLowerCase();
+      return JOJO.roster.filter(function (c) {
+        if (!needle) return true;
+        const hay = (c.name + " " + c.stand + " " + c.role + " " + (c.tags || []).join(" ") + " parte " + c.part).toLowerCase();
+        return hay.indexOf(needle) >= 0;
+      });
+    };
+
+    const paintChosen = function (side) {
+      const c = JOJO.byId(s[side]);
+      const el = $(side === "a" ? "vsChosenA" : "vsChosenB");
+      if (!c) { el.innerHTML = '<div class="vc-name">—</div>'; return; }
+      el.innerHTML =
+        '<div class="vc-name" style="color:' + c.color + '">' + esc(c.name) + "</div>" +
+        '<div class="vc-stand">' + esc(c.stand) + "</div>" +
+        '<div class="vc-abils">' + c.abilities.map(function (a) {
+          return "<span>" + esc(a.name) + "</span>";
+        }).join("") + "</div>" +
+        '<div class="vc-meta">Parte ' + c.part + " · " + esc(c.role) + " · " + c.hp + " PV · " + c.atk + " ATQ · " + c.spd + " VEL</div>";
+    };
+
+    const paintList = function (side) {
+      const el = $(side === "a" ? "pickerA" : "pickerB");
+      const list = filter(ui.state.versus.search[side]);
+      el.innerHTML = list.map(function (c) {
         return (
           '<button class="pick ' + (s[side] === c.id ? "sel" : "") + '" data-char="' + c.id + '">' +
             '<span class="pk-name">' + esc(c.name) + "</span>" +
@@ -4713,22 +4840,53 @@ JOJO.nextChapter = function (id) {
             '<span class="pk-part">PARTE ' + c.part + "</span>" +
           "</button>"
         );
-      }).join("");
-      el.querySelectorAll("[data-char]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          s[side] = b.getAttribute("data-char");
+      }).join("") || '<p class="pick-empty">Sin resultados. Prueba otro nombre o Stand.</p>';
+      el.querySelectorAll("[data-char]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          s[side] = btn.getAttribute("data-char");
           JOJO.sfx.select();
-          paint(containerId, side);
-          const c = JOJO.byId(s[side]);
-          $(side === "a" ? "vsPickA" : "vsPickB").textContent = c.name + " · " + c.stand;
+          paintList(side);
+          paintChosen(side);
+          paintMatchup();
         });
       });
     };
-    paint("pickerA", "a");
-    paint("pickerB", "b");
-    const a = JOJO.byId(s.a), b = JOJO.byId(s.b);
-    $("vsPickA").textContent = a ? a.name + " · " + a.stand : "—";
-    $("vsPickB").textContent = b ? b.name + " · " + b.stand : "—";
+
+    const paintMatchup = function () {
+      const a = JOJO.byId(s.a), b = JOJO.byId(s.b);
+      $("vsMatchup").innerHTML =
+        '<span class="mu-a">' + (a ? esc(a.name) : "—") + "</span>" +
+        "<em>VS</em>" +
+        '<span class="mu-b">' + (b ? esc(b.name) : "—") + "</span>";
+    };
+
+    paintChosen("a");
+    paintChosen("b");
+    paintList("a");
+    paintList("b");
+    paintMatchup();
+
+    const bindSearch = function (side) {
+      const input = $(side === "a" ? "searchA" : "searchB");
+      input.value = ui.state.versus.search[side] || "";
+      input.oninput = function () {
+        ui.state.versus.search[side] = input.value;
+        paintList(side);
+      };
+      input.onkeydown = function (ev) {
+        if (ev.key !== "Enter") return;
+        ev.preventDefault();
+        const first = filter(input.value)[0];
+        if (!first) return;
+        s[side] = first.id;
+        JOJO.sfx.confirm();
+        paintList(side);
+        paintChosen(side);
+        paintMatchup();
+      };
+    };
+    bindSearch("a");
+    bindSearch("b");
     $("vsDiff").value = JOJO.save.load().difficulty;
   };
 
@@ -4888,6 +5046,17 @@ JOJO.nextChapter = function (id) {
 
       this.paintSide("p", hero);
       this.paintSide("e", foe);
+      $("muP").innerHTML = esc(hero.name) + "<span>" + esc(hero.stand) + "</span>";
+      $("muE").innerHTML = esc(foe.name) + "<span>" + esc(foe.stand) + "</span>";
+      const mode = opts.chapter
+        ? "Parte " + opts.chapter.season.roman + " · Episodio " + opts.chapter.n + " — " + opts.chapter.title
+        : "Combate libre";
+      $("muMini").textContent = mode;
+      $("abilityOwner").textContent = hero.name;
+      $("abilityStand").textContent = hero.stand;
+      const self0 = this;
+      $("btnFocus").onclick = function () { self0.playerAct(-1); };
+      $("btnIntel").onclick = function () { JOJO.ui.openCharacter(self0.b.e.ch.id); };
       this.render();
       JOJO.ui.show("battle");
       JOJO.sfx.confirm();
@@ -4982,23 +5151,21 @@ JOJO.nextChapter = function (id) {
             (a.cd > 0 ? '<span class="ab-cd">CD ' + a.cd + "T</span>" : "") +
           "</button>"
         );
-      }).join("") +
-      '<button class="abil" id="btnFocus" ' + (canAct ? "" : "disabled") + '>' +
-        '<span class="ab-name">Concentrarse</span>' +
-        '<span class="ab-desc">Recupera 22 de energía y cede el turno. Úsalo si te quedas sin Stand.</span>' +
-      '</button>' +
-      '<button class="abil" id="btnIntel"><span class="ab-name">Analizar rival</span>' +
-        '<span class="ab-desc">Ver Stand, habilidades y stats del enemigo.</span></button>';
+      }).join("");
 
       const self = this;
-      bar.querySelectorAll("[data-ab]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          self.playerAct(parseInt(b.getAttribute("data-ab"), 10));
+      bar.querySelectorAll("[data-ab]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          self.playerAct(parseInt(btn.getAttribute("data-ab"), 10));
         });
       });
-      $("btnFocus").addEventListener("click", function () { self.playerAct(-1); });
+
+      $("abilityOwner").textContent = this.b.p.ch.name;
+      $("abilityStand").textContent = this.b.p.ch.stand;
+      const focus = $("btnFocus");
+      if (focus) focus.disabled = !canAct;
       const intel = $("btnIntel");
-      if (intel) intel.addEventListener("click", function () { JOJO.ui.openCharacter(self.b.e.ch.id); });
+      if (intel) intel.disabled = false;
     },
 
     addLog: function (text, cls) {

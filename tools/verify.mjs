@@ -196,6 +196,24 @@ async function run() {
   await go("#versus");
   const picks = await evalJs("document.querySelectorAll('#pickerA .pick').length");
   check("Selector de combate libre completo", picks === 79, "picks=" + picks);
+  // buscador de personaje por nombre
+  const found = await evalJs(`(function(){
+    const inp = document.getElementById('searchA');
+    inp.value = 'giorno';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    const n = document.querySelectorAll('#pickerA .pick').length;
+    const first = document.querySelector('#pickerA .pick .pk-name');
+    return { n: n, first: first ? first.textContent : '' };
+  })()`);
+  check("El buscador encuentra al personaje", found.n >= 1 && found.n <= 3 && /Giorno/i.test(found.first), JSON.stringify(found));
+  await evalJs("document.querySelector('#pickerA .pick').click()");
+  await sleep(200);
+  const chosen = await evalJs("document.querySelector('#vsChosenA .vc-name').textContent + ' · ' + document.querySelector('#vsChosenA .vc-stand').textContent");
+  check("El personaje elegido enseña su nombre y Stand", /Giorno Giovanna · Gold Experience/i.test(chosen), chosen);
+  const matchup = await evalJs("document.querySelector('#vsMatchup').textContent");
+  check("Cabecera VS con los dos nombres", /Giorno Giovanna/i.test(matchup) && /DIO/i.test(matchup), matchup);
+  const abilChips = await evalJs("document.querySelectorAll('#vsChosenA .vc-abils span').length");
+  check("El elegido lista sus habilidades", abilChips === 4, "habilidades=" + abilChips);
   await shot("06-versus");
 
   /* ---------- 6. combate real ---------- */
@@ -204,6 +222,12 @@ async function run() {
   check("El combate arranca", inBattle === true);
   const hp0 = await evalJs("JOJO.battleUI.b ? JOJO.battleUI.b.p.hp : -1");
   check("Estado de combate inicializado", hp0 > 0, "hp=" + hp0);
+  const abilBtns = await evalJs("document.querySelectorAll('#actionBar .abil').length");
+  const owner = await evalJs("document.getElementById('abilityOwner').textContent + '|' + document.getElementById('abilityStand').textContent");
+  check("La barra son solo las 4 habilidades del personaje", abilBtns === 4, "botones=" + abilBtns);
+  check("La barra enseña el nombre del personaje", /Jotaro Kujo\|Star Platinum/.test(owner), owner);
+  const mu = await evalJs("document.getElementById('muP').textContent + ' vs ' + document.getElementById('muE').textContent");
+  check("Nombres enfrentados visibles en combate", /Jotaro Kujo/.test(mu) && /DIO/.test(mu), mu);
   await shot("07-combate", true);
 
   // juega hasta 6 turnos
