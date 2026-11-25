@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>JOJO — Stand Battle: Stardust Legacy</title>
+<meta name="description" content="Juego de combate por turnos con todos los Stands de JoJo's Bizarre Adventure y modo historia parte por parte." />
+<link rel="stylesheet" href="styles/main.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b0b10'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23e0218a' font-family='Impact'%3EJ%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+<div class="halftone" aria-hidden="true"></div>
+<div class="gogogo" aria-hidden="true" id="gogogo"></div>
+
+<header class="topbar">
+  <button class="brand" id="brandBtn" title="Volver al título">
+    <span class="brand-mark">JO</span><span class="brand-mark alt">JO</span>
+    <span class="brand-text">STAND BATTLE<em>Stardust Legacy</em></span>
+  </button>
+  <nav class="topnav">
+    <button data-nav="title">Título</button>
+    <button data-nav="parts">Historia</button>
+    <button data-nav="versus">Combate libre</button>
+    <button data-nav="roster">Archivo</button>
+    <button id="audioBtn" class="ghost" title="Sonido">♪ ON</button>
+  </nav>
+  <div class="save-chip" id="saveChip">—</div>
+</header>
+
+<main id="app">
+
+  <!-- ============ TITLE ============ -->
+  <section class="screen" id="screen-title">
+    <div class="title-wrap">
+      <div class="title-kicker">ARAKI × TURNO × STANDS</div>
+      <h1 class="title-logo">
+        <span class="t1">JO</span><span class="t2">JO</span>
+      </h1>
+      <p class="title-sub">STAND BATTLE</p>
+      <p class="title-tag">El legado de las estrellas · <strong id="titleRosterCount">0</strong> luchadores · <strong id="titleChapterCount">0</strong> episodios</p>
+      <div class="menu">
+        <button class="menu-btn primary" data-go="continue">
+          <span class="k">▶</span><span class="lbl">Continuar historia<em id="continueHint">—</em></span>
+        </button>
+        <button class="menu-btn" data-go="parts"><span class="k">Ⅰ-Ⅵ</span><span class="lbl">Modo Historia<em>Parte por parte, como el anime</em></span></button>
+        <button class="menu-btn" data-go="versus"><span class="k">VS</span><span class="lbl">Combate libre<em>Cualquier Stand contra cualquier Stand</em></span></button>
+        <button class="menu-btn" data-go="roster"><span class="k">⌘</span><span class="lbl">Archivo de Stands<em>Fichas, stats y habilidades</em></span></button>
+      </div>
+      <div class="title-foot">
+        <span id="progressText">Sin datos de partida</span>
+        <button class="link" id="resetBtn">Reiniciar progreso</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PARTS ============ -->
+  <section class="screen" id="screen-parts">
+    <div class="screen-head">
+      <h2>Selecciona una parte</h2>
+      <p>Seis partes. Seis generaciones. Todos los enemigos del anime, uno por uno.</p>
+    </div>
+    <div class="parts-grid" id="partsGrid"></div>
+  </section>
+
+  <!-- ============ CHAPTERS ============ -->
+  <section class="screen" id="screen-chapters">
+    <button class="back" data-nav="parts">◀ Partes</button>
+    <div class="screen-head">
+      <h2 id="chaptersTitle">—</h2>
+      <p id="chaptersSub">—</p>
+    </div>
+    <div class="part-progress"><div class="pp-bar"><i id="ppBar"></i></div><span id="ppText">0%</span></div>
+    <div class="chapter-list" id="chapterList"></div>
+  </section>
+
+  <!-- ============ BATTLE ============ -->
+  <section class="screen" id="screen-battle">
+    <div class="battle-top">
+      <button class="back" id="battleQuit">◀ Huir</button>
+      <div class="battle-title" id="battleTitle">—</div>
+      <div class="round-chip" id="roundChip">Asalto 1</div>
+    </div>
+
+    <div class="arena">
+      <div class="fighter player" id="fighterP">
+        <div class="fighter-head">
+          <div class="fi-name" id="pName">—</div>
+          <div class="fi-stand" id="pStand">—</div>
+        </div>
+        <div class="sigil" id="pSigil"><span class="sigil-kanji">ゴ</span></div>
+        <div class="bars">
+          <div class="bar hp"><i id="pHpBar"></i><span id="pHpText">0/0</span></div>
+          <div class="bar sp"><i id="pSpBar"></i><span id="pSpText">0/0</span></div>
+        </div>
+        <div class="chips" id="pChips"></div>
+      </div>
+
+      <div class="arena-mid">
+        <div class="impact" id="impact"></div>
+        <div class="log" id="log"></div>
+        <div class="turn-banner" id="turnBanner">—</div>
+      </div>
+
+      <div class="fighter enemy" id="fighterE">
+        <div class="fighter-head">
+          <div class="fi-name" id="eName">—</div>
+          <div class="fi-stand" id="eStand">—</div>
+        </div>
+        <div class="sigil" id="eSigil"><span class="sigil-kanji">ゴ</span></div>
+        <div class="bars">
+          <div class="bar hp"><i id="eHpBar"></i><span id="eHpText">0/0</span></div>
+          <div class="bar sp"><i id="eSpBar"></i><span id="eSpText">0/0</span></div>
+        </div>
+        <div class="chips" id="eChips"></div>
+      </div>
+    </div>
+
+    <div class="actionbar" id="actionBar"></div>
+    <div class="battle-foot">
+      <span>Teclas <b>1-4</b> habilidades · <b>5</b> concentrarse · <b>Esc</b> huir</span>
+      <span id="battleFootInfo">—</span>
+    </div>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section class="screen" id="screen-result">
+    <div class="result-card" id="resultCard">
+      <div class="result-stamp" id="resultStamp">VICTORY</div>
+      <h2 id="resultTitle">—</h2>
+      <p id="resultText">—</p>
+      <div class="result-stats" id="resultStats"></div>
+      <div class="result-actions">
+        <button class="menu-btn primary" id="resNext">Siguiente episodio ▶</button>
+        <button class="menu-btn" id="resRetry">Reintentar</button>
+        <button class="menu-btn" id="resMenu">Menú</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VERSUS ============ -->
+  <section class="screen" id="screen-versus">
+    <button class="back" data-nav="title">◀ Título</button>
+    <div class="screen-head">
+      <h2>Combate libre</h2>
+      <p>Elige tu luchador, elige el rival y la dificultad. Todos los Stands están disponibles.</p>
+    </div>
+    <div class="versus-grid">
+      <div class="vs-col">
+        <div class="vs-label">Tu luchador <span id="vsPickA" class="pick-name">—</span></div>
+        <div class="picker" id="pickerA"></div>
+      </div>
+      <div class="vs-mid">
+        <div class="vs-badge">VS</div>
+        <label class="field">Dificultad
+          <select id="vsDiff">
+            <option value="easy">Fácil</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Difícil</option>
+            <option value="brutal">Brutal</option>
+          </select>
+        </label>
+        <label class="field">Rival aleatorio
+          <button class="btn-sm" id="vsRandom">Aleatorio</button>
+        </label>
+        <button class="menu-btn primary" id="vsFight"><span class="k">VS</span><span class="lbl">¡Pelear!</span></button>
+      </div>
+      <div class="vs-col">
+        <div class="vs-label">Rival <span id="vsPickB" class="pick-name">—</span></div>
+        <div class="picker" id="pickerB"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ROSTER ============ -->
+  <section class="screen" id="screen-roster">
+    <button class="back" data-nav="title">◀ Título</button>
+    <div class="screen-head">
+      <h2>Archivo de Stands</h2>
+      <p id="rosterSub">—</p>
+    </div>
+    <div class="roster-tools">
+      <input id="rosterSearch" class="search" placeholder="Buscar stand, usuario o parte…" />
+      <div class="filters" id="rosterFilters"></div>
+    </div>
+    <div class="roster-grid" id="rosterGrid"></div>
+  </section>
+
+</main>
+
+<!-- ============ MODAL ============ -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<!-- ============ DIALOGUE ============ -->
+<div class="dialogue" id="dialogue" hidden>
+  <div class="dlg-box">
+    <div class="dlg-portrait" id="dlgPortrait"><span>ゴ</span></div>
+    <div class="dlg-content">
+      <div class="dlg-who" id="dlgWho">—</div>
+      <p class="dlg-text" id="dlgText">—</p>
+      <button class="dlg-next" id="dlgNext">▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TOAST ============ -->
+<div class="toast" id="toast" hidden></div>
+
+<script src="src/core.js"></script>
+<script src="src/data/roster.part1.js"></script>
+<script src="src/data/roster.part2.js"></script>
+<script src="src/data/roster.part3.js"></script>
+<script src="src/data/roster.part4.js"></script>
+<script src="src/data/roster.part5.js"></script>
+<script src="src/data/roster.part6.js"></script>
+<script src="src/data/story.js"></script>
+<script src="src/engine/battle.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/ui/screens.js"></script>
+<script src="src/ui/battle-ui.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

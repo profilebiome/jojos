@@ -1,0 +1,4 @@
+# artefactos de desarrollo (EGM: briefs, auditorías, capturas)
+.dev/
+node_modules/
+*.log

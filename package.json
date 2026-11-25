@@ -1,0 +1,17 @@
+{
+  "name": "jojo-stand-battle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Juego de combate por turnos con todos los Stands de JoJo's Bizarre Adventure y modo historia parte por parte (Phantom Blood → Stone Ocean).",
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "serve": "node serve.mjs",
+    "audit": "node tools/audit.mjs",
+    "build": "node tools/compile.mjs",
+    "verify": "node tools/verify.mjs",
+    "release": "node tools/audit.mjs && node tools/compile.mjs && node tools/verify.mjs"
+  },
+  "keywords": ["jojo", "stand", "game", "turn-based", "rpg"],
+  "license": "MIT"
+}
