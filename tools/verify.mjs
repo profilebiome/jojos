@@ -240,7 +240,9 @@ async function run() {
   const adminCards = await evalJs("(function(){ const r = JOJO.profiles.login('Yadiel','Yadiel12'); if(!r.ok) return 'login-fail'; JOJO.adminUI.refreshChip(); JOJO.ui.show('admin'); return document.querySelectorAll('#adminBody .admin-card').length; })()");
   check("Yadiel entra como administrador y ve su panel", adminCards === 4, "cards=" + adminCards);
   const chip = await evalJs("document.getElementById('profileChip').textContent");
-  check("El chip de perfil enseña nombre y créditos", chip.indexOf("Yadiel") >= 0 && chip.indexOf("250") >= 0, chip);
+  check("El chip de perfil enseña nombre y créditos", chip.indexOf("Yadiel") >= 0 && /(250|∞)/.test(chip), chip);
+  const adminInf = await evalJs("(function(){ const g = JOJO.profiles.current(); return g && g.role === 'admin' ? 'admin' : 'no'; })()");
+  check("Yadiel es administrador con créditos ilimitados", adminInf === "admin", adminInf);
   const managed = await evalJs("(function(){ const n = 'Prueba' + Date.now(); const r = JOJO.profiles.create({name:n, pass:'prueba1', credits:5}); if(!r.ok) return r.error; JOJO.profiles.setCredits(r.profile.id, 99); const p = JOJO.profiles.all().find(x=>x.name===n); const credits = p.credits; const del = JOJO.profiles.remove(p.id); return credits + '/' + (del.ok ? 'del' : 'nodel') + '/' + JOJO.profiles.all().filter(x=>x.role!=='admin').length; })()");
   check("El admin crea, edita créditos y borra perfiles", managed === "99/del/0", managed);
   await shot("06b-admin");

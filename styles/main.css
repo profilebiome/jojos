@@ -1325,6 +1325,84 @@ body{
   border-top:1px solid var(--line); padding-top:10px; font-variant-numeric:tabular-nums;
 }
 
+/* ---------- cuenta local (juego sin servidor) ---------- */
+.local-account{display:grid; place-items:start center; padding:8px 0}
+.la-card{
+  width:min(560px,100%); border:1px solid var(--line); border-radius:var(--radius-lg);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
+  padding:24px; display:flex; flex-direction:column; gap:12px;
+}
+.la-stamp{
+  align-self:flex-start; font-size:8.5px; font-weight:800; letter-spacing:.22em; text-transform:uppercase;
+  color:var(--mint); border:1px solid rgba(91,227,200,.4); border-radius:999px; padding:4px 10px;
+}
+.la-card h3{margin:0; font-family:var(--font-head); font-weight:900; font-size:26px; letter-spacing:-.02em; text-transform:uppercase}
+.la-meta{margin:0; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+.la-credits{display:flex; align-items:baseline; gap:10px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:12px 0}
+.la-credits b{font-family:var(--font-head); font-weight:900; font-size:34px; color:var(--gold); line-height:1}
+.la-credits span{font-size:10px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--muted)}
+.la-note{margin:0; font-size:12.5px; line-height:1.6; color:var(--muted)}
+.la-warn{color:#d9c9a0}
+.la-note code{font-size:11.5px; color:var(--paper-2); background:rgba(255,255,255,.06); padding:1px 5px; border-radius:4px}
+.la-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:4px}
+
+/* ---------- panel de administración: PC, tableta y móvil ---------- */
+.admin-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.admin-table input, .acc-table input{min-width:0}
+@media (max-width:900px){
+  .admin-table{min-width:0; font-size:12px}
+  .admin-table thead{display:none}
+  .admin-table tbody, .admin-table tr, .admin-table td{display:block; width:100%}
+  .admin-table tr{
+    display:grid; grid-template-columns:1fr; gap:8px;
+    padding:12px; margin-bottom:8px; border:1px solid var(--line); border-radius:var(--radius-sm);
+    background:rgba(255,255,255,.022);
+  }
+  .admin-table tr:last-child{margin-bottom:0}
+  .admin-table td{border:0; padding:0}
+  .admin-table td[data-label]:not([data-label=""])::before{
+    content:attr(data-label); display:block; margin-bottom:4px;
+    font-size:8.5px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--muted);
+  }
+  .admin-table td.admin-actions{grid-column:1 / -1; display:flex; gap:8px; justify-content:flex-start; padding-top:2px}
+  .admin-table td.admin-actions::before{display:none}
+  .admin-table .search.mini{width:100%; padding:10px 11px; font-size:13px}
+  .admin-table .search.mini.num{text-align:left}
+  .admin-scroll{overflow:visible}
+
+  .acc-scroll{max-height:none}
+  .acc-table{min-width:0; font-size:12.5px}
+  .acc-table thead{display:none}
+  .acc-table tbody, .acc-table tr, .acc-table td{display:block; width:100%}
+  .acc-table tr{
+    display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; padding:12px;
+    border:1px solid var(--line); border-radius:var(--radius-sm); margin-bottom:8px; background:rgba(255,255,255,.022);
+  }
+  .acc-table td{border:0; padding:0}
+  .acc-table td[data-label]:not([data-label=""])::before{
+    content:attr(data-label); display:block; margin-bottom:4px;
+    font-size:8.5px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--muted);
+  }
+  .acc-table .acc-name{grid-column:1 / -1; border-bottom:1px solid var(--line); padding-bottom:8px}
+  .acc-table .acc-stats{grid-column:1}
+  .acc-table .acc-tokens{grid-column:2; text-align:right}
+  .acc-table .acc-tokens::before{text-align:right}
+  .acc-table .acc-token-ops, .acc-table .acc-credits, .acc-table .acc-actions{grid-column:1 / -1}
+  .acc-table .acc-actions{text-align:left}
+  .acc-table input{width:100%; padding:10px 11px; font-size:13px}
+  .acc-table .search.mini.num{text-align:left}
+  .acc-create{grid-template-columns:1fr 1fr; gap:10px}
+  .acc-create .ac-title{grid-column:1 / -1}
+}
+
+@media (max-width:680px){
+  .admin-card{padding:16px}
+  .admin-card h3{font-size:14px}
+  .acc-create{grid-template-columns:1fr}
+  .la-card{padding:18px}
+  .la-card h3{font-size:22px}
+}
+
 /* ---------- responsive ---------- */
 @media (max-width:1080px){
   .arena{grid-template-columns:1fr 1fr}

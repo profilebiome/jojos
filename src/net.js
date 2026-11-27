@@ -77,20 +77,71 @@
     /* ------------------------------- API REST ------------------------------- */
     api: async function (method, path, body) {
       const origin = this.origin();
-      if (!origin) throw new Error("Sin servidor: abre el juego con npm start.");
+      if (!origin) {
+        const e = new Error("Sin servidor: abre el juego con npm start.");
+        e.offline = true;
+        throw e;
+      }
       const headers = { "Content-Type": "application/json" };
       if (this.state.token) headers.Authorization = "Bearer " + this.state.token;
-      const res = await fetch(origin + path, {
-        method,
-        headers,
-        body: body ? JSON.stringify(body) : undefined
-      });
+      let res;
+      try {
+        res = await fetch(origin + path, {
+          method,
+          headers,
+          body: body ? JSON.stringify(body) : undefined
+        });
+      } catch (err) {
+        const e = new Error("No hay conexión con el servidor del juego.");
+        e.offline = true;
+        throw e;
+      }
       let data = null;
       try { data = await res.json(); } catch (e) { data = null; }
       if (!res.ok || !data || data.ok === false) {
-        throw new Error((data && data.error) || "El servidor respondió " + res.status);
+        const e = new Error((data && data.error) || "El servidor respondió " + res.status);
+        /* 404/5xx = el backend no está (hosting estático), no un error del formulario */
+        if (res.status === 404 || res.status >= 500) e.offline = true;
+        throw e;
       }
       return data;
+    },
+
+    /* ── Registro y entrada con respaldo local ──────────────────────────
+       Si el servidor no responde (juego subido como sitio estático) la
+       cuenta se crea igualmente en el perfil del navegador: el jugador
+       queda registrado y conserva créditos y progreso. */
+    localAuth: function (kind, name, pass) {
+      if (!JOJO.profiles) return { ok: false, error: "No hay dónde guardar la cuenta." };
+      const clean = String(name || "").trim();
+      if (kind === "register") {
+        let res = JOJO.profiles.create({ name: clean, pass: String(pass || ""), credits: 30 });
+        if (!res.ok) {
+          /* ya existe: si la contraseña coincide, entra directamente */
+          const sign = JOJO.profiles.login(clean, String(pass || ""));
+          if (!sign.ok) return { ok: false, error: res.error };
+        } else {
+          JOJO.profiles.login(clean, String(pass || ""));
+        }
+      } else {
+        const sign = JOJO.profiles.login(clean, String(pass || ""));
+        if (!sign.ok) return { ok: false, error: sign.error };
+      }
+      const p = JOJO.profiles.current();
+      if (!p) return { ok: false, error: "No se pudo abrir la cuenta." };
+      const st = this.state;
+      st.mode = "local";
+      st.connected = false;
+      st.token = null;
+      st.account = {
+        id: p.id, name: p.name, role: p.role, provider: "local",
+        credits: p.credits || 0, tokens: 0, wins: p.wins || 0, battles: p.battles || 0,
+        local: true
+      };
+      if (JOJO.adminUI) JOJO.adminUI.refreshChip();
+      this.emit("account", st.account);
+      this.emit("status", st);
+      return { ok: true, local: true, account: st.account };
     },
 
     /* ------------------------------- cuenta ------------------------------- */
@@ -102,6 +153,7 @@
         this.adopt(data.token, data.account, pass);
         return { ok: true, account: data.account };
       } catch (err) {
+        if (err.offline) return this.localAuth("register", name, pass);
         return { ok: false, error: err.message };
       } finally {
         this.state.busy = false;
@@ -117,6 +169,16 @@
         this.adopt(data.token, data.account, pass);
         return { ok: true, account: data.account };
       } catch (err) {
+        if (err.offline) return this.localAuth("login", name, pass);
+        /* el servidor ha perdido la cuenta (por ejemplo, data/ vacío tras un
+           despliegue nuevo): si el perfil local coincide, deja entrar */
+        if (/no existe/i.test(err.message || "")) {
+          const local = this.localAuth("login", name, pass);
+          if (local.ok) {
+            this.state.notice = "Este servidor no tenía tu cuenta; has entrado con el perfil guardado en este navegador.";
+            return local;
+          }
+        }
         return { ok: false, error: err.message };
       } finally {
         this.state.busy = false;

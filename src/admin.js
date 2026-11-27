@@ -244,14 +244,14 @@
       const online = JOJO.online && JOJO.online.state ? JOJO.online.state.account : null;
       if (chip) {
         chip.classList.toggle("is-on", !!me);
-        const tokens = online
+        const tokens = online && !online.local
           ? '<span class="pc-tokens" title="Tokens para duelos">⬢ ' +
             (online.infiniteTokens ? "∞" : (online.tokens || 0)) + "</span>"
           : "";
         chip.innerHTML = me
           ? '<span class="pc-avatar">' + esc(this.initials(me.name)) + '</span>' +
             '<span class="pc-name">' + esc(me.name) + '</span>' + tokens +
-            '<span class="pc-credits">' + me.credits + " ¢</span>"
+            '<span class="pc-credits">' + (me.role === "admin" ? "∞" : me.credits) + " ¢</span>"
           : '<span class="pc-avatar">?</span><span class="pc-name">Entrar</span>';
       }
       const nav = $("adminNav");
@@ -301,7 +301,7 @@
           '<span class="role-tag ' + (admin ? "admin" : "player") + '">' + (admin ? "Administrador" : "Jugador") + "</span>" +
           '<span class="p-tag">' + me.wins + " victorias · " + me.battles + " combates</span>" +
         "</div>" +
-        '<div class="p-credits-big"><b>' + me.credits + "</b><span>créditos</span></div>" +
+        '<div class="p-credits-big"><b>' + (me.role === "admin" ? "∞" : me.credits) + "</b><span>créditos</span></div>" +
         (JOJO.online && JOJO.online.state.account
           ? '<div class="p-tokens"><b>' +
               (JOJO.online.state.account.infiniteTokens ? "∞" : (JOJO.online.state.account.tokens || 0)) +
@@ -336,6 +336,13 @@
           this.refreshChip();
           JOJO.sfx && JOJO.sfx.confirm();
           JOJO.ui.toast("Bienvenido, " + res.profile.name + ".");
+          /* si hay servidor, abrimos también la sesión en línea con los mismos
+             datos para que el panel pueda gestionar usuarios y créditos */
+          if (JOJO.online && JOJO.online.available() && !JOJO.online.state.account) {
+            JOJO.online.login(f.name.value, f.pass.value).then((r) => {
+              if (r && r.ok && JOJO.ui && JOJO.ui.state.screen === "admin") JOJO.adminUI.render();
+            });
+          }
           return;
         }
         const me = profiles.current();
@@ -410,7 +417,34 @@
       const host = $("adminOnlineHost");
       if (!host || !JOJO.lobby) return;
       if (!JOJO.online || !JOJO.online.isAdmin()) {
-        host.innerHTML = '<p class="admin-note">Entra con la cuenta de Yadiel en la sala de juegos para administrar las cuentas en línea.</p>';
+        host.innerHTML =
+          '<p class="admin-note">Conéctate con tu cuenta de Yadiel para crear usuarios, darles créditos y tokens y ver el chat.</p>' +
+          '<form class="p-form" data-form="admin-online">' +
+            '<label>Cuenta<input class="search" name="name" value="Yadiel" autocomplete="username"></label>' +
+            '<label>Contraseña<input class="search" type="password" name="pass" autocomplete="current-password"></label>' +
+            '<div class="p-msg" data-msg></div>' +
+            '<button class="btn-sm primary" type="submit">Conectar</button>' +
+          "</form>";
+        const form = host.querySelector('form[data-form="admin-online"]');
+        if (form) {
+          form.addEventListener("submit", async (ev) => {
+            ev.preventDefault();
+            const f = form.elements;
+            const msg = host.querySelector("[data-msg]");
+            if (msg) { msg.textContent = "Conectando…"; msg.className = "p-msg"; }
+            const res = await JOJO.online.login(f.name.value.trim(), f.pass.value);
+            if (!res.ok) {
+              if (msg) { msg.textContent = res.error || "No se pudo conectar."; msg.className = "p-msg bad"; }
+              return;
+            }
+            if (!JOJO.online.isAdmin()) {
+              if (msg) { msg.textContent = "Esa cuenta no es administradora."; msg.className = "p-msg bad"; }
+              return;
+            }
+            if (JOJO.adminUI) JOJO.adminUI.refreshChip();
+            this.refreshOnline();
+          });
+        }
         return;
       }
       host.innerHTML = JOJO.lobby.viewAccounts();
@@ -458,11 +492,11 @@
         const self = u.id === me.id;
         return (
           "<tr>" +
-            '<td><input class="search mini" data-name="' + u.id + '" value="' + esc(u.name) + '"' + (self ? " disabled" : "") + "></td>" +
-            '<td><span class="role-tag ' + (u.role === "admin" ? "admin" : "player") + '">' + (u.role === "admin" ? "Admin" : "Jugador") + "</span></td>" +
-            '<td><input class="search mini num" type="number" min="0" max="99999" data-credits="' + u.id + '" value="' + u.credits + '"></td>' +
-            '<td><input class="search mini" type="password" data-pass="' + u.id + '"></td>' +
-            '<td class="admin-actions">' +
+            '<td data-label="Perfil"><input class="search mini" data-name="' + u.id + '" value="' + esc(u.name) + '"' + (self ? " disabled" : "") + "></td>" +
+            '<td data-label="Rol"><span class="role-tag ' + (u.role === "admin" ? "admin" : "player") + '">' + (u.role === "admin" ? "Admin" : "Jugador") + "</span></td>" +
+            '<td data-label="Créditos"><input class="search mini num" type="number" min="0" max="99999" data-credits="' + u.id + '" value="' + u.credits + '"></td>' +
+            '<td data-label="Nueva contraseña"><input class="search mini" type="password" data-pass="' + u.id + '"></td>' +
+            '<td class="admin-actions" data-label="">' +
               '<button class="btn-sm" data-act="save" data-id="' + u.id + '">Guardar</button>' +
               (u.role === "admin" ? "" : '<button class="btn-sm danger" data-act="del" data-id="' + u.id + '">Eliminar</button>') +
             "</td>" +

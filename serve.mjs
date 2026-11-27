@@ -37,6 +37,7 @@ const CHAT_WINDOW_MS = 6000;
 const CHAT_WINDOW_MAX = 12;
 const DUEL_COST = 1;          // tokens que cuesta cada duelo
 const START_TOKENS = 3;       // tokens de bienvenida para cuentas nuevas
+const START_CREDITS = 30;     // créditos de bienvenida
 const MAX_TOKEN_GRANT = 1000000;
 
 /* ══════════════════════════════ cuentas ══════════════════════════════ */
@@ -64,18 +65,22 @@ function loadStore() {
 
 let store = loadStore();
 
-let saveTimer = null;
+/* Escritura inmediata y atómica: una cuenta registrada no se pierde aunque
+   el proceso muera justo después. */
+let saving = false;
 function saveStore() {
-  if (saveTimer) return;
-  saveTimer = setTimeout(() => {
-    saveTimer = null;
-    try {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-      fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(store, null, 2), "utf8");
-    } catch (err) {
-      console.error("No se pudieron guardar las cuentas:", err.message);
-    }
-  }, 120);
+  if (saving) return;
+  saving = true;
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const tmp = ACCOUNTS_FILE + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(store, null, 2), "utf8");
+    fs.renameSync(tmp, ACCOUNTS_FILE);
+  } catch (err) {
+    console.error("No se pudieron guardar las cuentas:", err.message);
+  } finally {
+    saving = false;
+  }
 }
 
 function hashPassword(pass, salt) {
@@ -106,6 +111,7 @@ function accountById(id) {
 
 function publicAccount(a) {
   if (!a) return null;
+  const admin = a.role === "admin";
   return {
     id: a.id,
     name: a.name,
@@ -113,9 +119,10 @@ function publicAccount(a) {
     provider: a.provider || "password",
     email: a.email || null,
     picture: a.picture || null,
-    credits: a.credits || 0,
-    tokens: a.role === "admin" ? null : (a.tokens || 0),
-    infiniteTokens: a.role === "admin",
+    credits: admin ? null : (a.credits || 0),
+    infiniteCredits: admin,
+    tokens: admin ? null : (a.tokens || 0),
+    infiniteTokens: admin,
     wins: a.wins || 0,
     battles: a.battles || 0,
     createdAt: a.createdAt
@@ -852,7 +859,7 @@ async function handleApi(req, res, pathname) {
       hash,
       role: name.toLowerCase() === ADMIN_NAME ? "admin" : "player",
       provider: "password",
-      credits: name.toLowerCase() === ADMIN_NAME ? 250 : 0,
+      credits: name.toLowerCase() === ADMIN_NAME ? 250 : START_CREDITS,
       tokens: name.toLowerCase() === ADMIN_NAME ? 0 : START_TOKENS,
       wins: 0,
       battles: 0,

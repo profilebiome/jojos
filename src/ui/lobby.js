@@ -103,6 +103,12 @@
         this.bindAuth();
         return;
       }
+      if (st.account.local) {
+        this.built = false;
+        host.innerHTML = this.viewLocalAccount();
+        this.bindLocalAccount();
+        return;
+      }
       if (!this.built || !$("lobbyChatList")) {
         host.innerHTML = this.viewLobby();
         this.bindLobby();
@@ -212,7 +218,9 @@
           return;
         }
         JOJO.sfx && JOJO.sfx.confirm();
-        JOJO.ui && JOJO.ui.toast("En línea como " + res.account.name + ".");
+        JOJO.ui && JOJO.ui.toast(res.local
+          ? "Cuenta creada y guardada en este navegador: " + res.account.name
+          : "En línea como " + res.account.name + ".");
         this.built = false;
         this.paintAll();
       });
@@ -311,7 +319,46 @@
       this.paintAll();
     },
 
-    /* ------------------------------ vista: sala de juegos ------------------------------ */
+    /* Cuenta guardada solo en este navegador (juego publicado sin servidor). */
+    viewLocalAccount: function () {
+      const st = net().state;
+      const a = st.account || {};
+      return (
+        '<div class="local-account">' +
+          '<div class="la-card">' +
+            '<span class="la-stamp">Cuenta activa</span>' +
+            '<h3>' + esc(a.name || "Jugador") + "</h3>" +
+            '<p class="la-meta">Perfil guardado en este navegador · ' +
+              (a.role === "admin" ? "administrador" : "jugador") + "</p>" +
+            '<div class="la-credits"><b>' + (a.role === "admin" ? "∞" : (a.credits || 0)) +
+              "</b><span>créditos</span></div>" +
+            '<p class="la-note">Tu cuenta queda guardada aquí: puedes cerrar el juego y volver cuando quieras sin perder créditos ni progreso.</p>' +
+            '<p class="la-note la-warn">El chat en vivo y las salas de duelo necesitan el servidor del juego (por ejemplo <code>npm start</code>). En cuanto lo haya, entra con este mismo nombre y contraseña y tu cuenta pasará a estar en línea.</p>' +
+            '<div class="la-actions">' +
+              '<button class="btn-sm primary" data-la="title">Ir a jugar</button>' +
+              '<button class="btn-sm" data-la="logout">Cerrar sesión</button>' +
+            "</div>" +
+          "</div>" +
+        "</div>"
+      );
+    },
+
+    bindLocalAccount: function () {
+      const host = $("lobbyBody");
+      if (!host) return;
+      host.querySelectorAll("[data-la]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const act = btn.getAttribute("data-la");
+          if (act === "title") { JOJO.ui && JOJO.ui.show("title"); return; }
+          if (act === "logout") {
+            net().logout();
+            this.built = false;
+            this.tab = "login";
+            this.paintAll();
+          }
+        });
+      });
+    },
     viewLobby: function () {
       return (
         '<div class="lobby-grid">' +
@@ -501,13 +548,13 @@
             "</div>";
         return (
           '<tr data-acc="' + esc(a.id) + '">' +
-            '<td class="acc-name">' + esc(a.name) + (isMe ? ' <span class="acc-me">tú</span>' : "") +
+            '<td class="acc-name" data-label="">' + esc(a.name) + (isMe ? ' <span class="acc-me">tú</span>' : "") +
               '<span class="acc-meta">' + provider + (a.email ? " · " + esc(a.email) : "") + "</span></td>" +
-            '<td class="acc-stats">' + a.wins + "V · " + a.battles + "C</td>" +
-            '<td class="acc-tokens">' + tokenCell + "</td>" +
-            '<td class="acc-token-ops">' + tokenOps + "</td>" +
-            '<td><input class="search mini num" type="number" min="0" max="99999" value="' + (a.credits || 0) + '" data-cred="' + esc(a.id) + '"></td>' +
-            '<td class="acc-actions"><button class="btn-sm" type="button" data-cred-save="' + esc(a.id) + '">Guardar</button></td>' +
+            '<td class="acc-stats" data-label="Marcador">' + a.wins + "V · " + a.battles + "C</td>" +
+            '<td class="acc-tokens" data-label="Tokens">' + tokenCell + "</td>" +
+            '<td class="acc-token-ops" data-label="">' + tokenOps + "</td>" +
+            '<td class="acc-credits" data-label="Créditos"><input class="search mini num" type="number" min="0" max="99999" value="' + (a.credits || 0) + '" data-cred="' + esc(a.id) + '"></td>' +
+            '<td class="acc-actions" data-label=""><button class="btn-sm" type="button" data-cred-save="' + esc(a.id) + '">Guardar</button></td>' +
           "</tr>"
         );
       }).join("");
