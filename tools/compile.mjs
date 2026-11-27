@@ -64,6 +64,17 @@ const meta = {
 };
 fs.writeFileSync(path.join(distDir, "build.json"), JSON.stringify(meta, null, 2), "utf8");
 
+/* version.json en la raíz: es lo que consulta la pantalla de actualización
+   cuando el juego se sirve como estático (GitHub Pages, Netlify, Caddy…). */
+const versionInfo = {
+  version: meta.version,
+  build: hash.slice(0, 12),
+  at: meta.builtAt,
+  bytes: size,
+  sha256: hash
+};
+fs.writeFileSync(path.join(ROOT, "version.json"), JSON.stringify(versionInfo, null, 2) + "\n", "utf8");
+
 console.log("══════════════════════════════════════════════");
 console.log(" COMPILACIÓN — bundle autónomo");
 console.log("══════════════════════════════════════════════");
@@ -71,5 +82,6 @@ console.log(" CSS embebidos: " + cssCount + " · JS embebidos: " + jsCount);
 console.log(" Tamaño: " + (size / 1024).toFixed(1) + " KiB");
 console.log(" SHA-256: " + hash);
 console.log(" Salida: " + path.relative(ROOT, outPath));
+console.log(" Versión: " + versionInfo.build + " (version.json)");
 for (const w of jsWarnings) console.log(" ⚠️  " + w);
 if (size > 900 * 1024) console.log(" ⚠️  El bundle supera 900 KiB");

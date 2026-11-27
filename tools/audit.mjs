@@ -71,7 +71,7 @@ for (const c of roster) {
   }
 
   if (!Array.isArray(c.abilities) || c.abilities.length < 3) err(c.id + ": menos de 3 habilidades");
-  if (c.abilities.length > 4) warn(c.id + ": más de 4 habilidades (" + c.abilities.length + ")");
+  if (c.abilities.length > 5) warn(c.id + ": más de 5 habilidades (" + c.abilities.length + ")");
   const ablIds = new Set();
   let hasUlt = false;
   for (const a of c.abilities) {

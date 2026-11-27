@@ -2,3 +2,6 @@
 .dev/
 node_modules/
 *.log
+
+# cuentas en línea (las crea serve.mjs en tiempo de ejecución)
+/data/

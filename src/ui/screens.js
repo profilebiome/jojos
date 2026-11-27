@@ -23,6 +23,10 @@
 
   /* ------------------------- navegación ------------------------- */
   ui.show = function (name) {
+    if (name === "admin" && !(JOJO.profiles && JOJO.profiles.isAdmin(JOJO.profiles.current()))) {
+      ui.toast("Solo el administrador puede abrir el panel.");
+      name = "title";
+    }
     ui.state.screen = name;
     document.querySelectorAll(".screen").forEach(function (s) {
       s.classList.toggle("active", s.id === "screen-" + name);
@@ -35,6 +39,8 @@
     if (name === "roster") ui.renderRoster();
     if (name === "versus") ui.renderVersus();
     if (name === "title") ui.renderTitle();
+    if (name === "lobby" && JOJO.lobby) JOJO.lobby.paintAll();
+    if (name === "admin" && JOJO.adminUI) JOJO.adminUI.render();
   };
 
   ui.toast = function (msg, ms) {
@@ -60,13 +66,6 @@
   ui.renderTitle = function () {
     $("titleRosterCount").textContent = JOJO.roster.length;
     $("titleChapterCount").textContent = JOJO.chapters.length;
-    const c = JOJO.save.counts();
-    const total = JOJO.chapters.length;
-    const pct = Math.round((c.cleared / total) * 100);
-    $("progressText").textContent =
-      c.cleared === 0
-        ? "Sin datos de partida · " + total + " episodios te esperan"
-        : "Progreso global: " + pct + "% · " + c.cleared + "/" + total + " episodios · " + c.wins + " victorias";
     const next = ui.firstUncleared();
     $("continueHint").textContent = next
       ? "Parte " + next.season.roman + " · " + next.title
@@ -110,7 +109,11 @@
             '<div class="part-en">' + esc(p.es) + "</div>" +
             '<div class="part-foes">' + foeChips + "</div>" +
             '<div class="part-meta">' +
-              '<div class="part-bar"><i style="width:' + Math.round(pr.pct * 100) + '%"></i></div>' +
+              '<div class="part-ticks" aria-hidden="true">' +
+                Array.from({ length: pr.total }, function (_, k) {
+                  return '<i class="' + (k < pr.done ? "on" : "") + '"></i>';
+                }).join("") +
+              "</div>" +
               '<span class="part-badge' + (done ? " done" : "") + '">' +
                 (done ? "COMPLETA" : pr.done + "/" + pr.total) +
               "</span>" +
@@ -203,6 +206,7 @@
       if (who === "narrator") {
         whoEl.textContent = "Narración";
         whoEl.style.color = "#c9c0b2";
+        portrait.classList.remove("has-fig");
         portrait.innerHTML = "<span>記</span>";
         portrait.style.setProperty("--g1", "#2a2d44");
         portrait.style.setProperty("--g2", "#0c0d14");
@@ -211,7 +215,8 @@
         const c = JOJO.byId(who);
         whoEl.textContent = c ? c.name : who;
         whoEl.style.color = c ? c.color : "#f7c948";
-        portrait.innerHTML = "<span>" + (c ? c.kanji : "?") + "</span>";
+        portrait.classList.toggle("has-fig", !!c);
+        portrait.innerHTML = c ? JOJO.portrait.markup(c) : "<span>?</span>";
         if (c && c.gradient) {
           portrait.style.setProperty("--g1", c.gradient[0]);
           portrait.style.setProperty("--g2", c.gradient[1]);
@@ -295,6 +300,7 @@
     $("modalCard").innerHTML =
       '<button class="modal-close" id="modalClose">✕</button>' +
       '<div class="m-head">' +
+        '<div class="m-portrait" aria-hidden="true">' + JOJO.portrait.markup(ch) + "</div>" +
         ui.hexSvg(ch, 150) +
         '<div class="m-title">' +
           '<h3 class="m-name" style="color:' + ch.color + '">' + esc(ch.name) + "</h3>" +
@@ -371,6 +377,7 @@
         '<button class="card" data-char="' + c.id + '">' +
           '<div class="card-art" style="--g1:' + c.gradient[0] + ";--g2:" + c.gradient[1] + '">' +
             "<span>" + c.kanji + "</span><i>PARTE " + c.part + "</i>" +
+            '<div class="card-fig" aria-hidden="true">' + JOJO.portrait.markup(c) + "</div>" +
           "</div>" +
           '<div class="card-body">' +
             '<div class="card-name">' + esc(c.name) + "</div>" +
@@ -410,6 +417,7 @@
       const el = $(side === "a" ? "vsChosenA" : "vsChosenB");
       if (!c) { el.innerHTML = '<div class="vc-name">—</div>'; return; }
       el.innerHTML =
+        '<div class="vc-fig" aria-hidden="true">' + JOJO.portrait.markup(c) + "</div>" +
         '<div class="vc-name" style="color:' + c.color + '">' + esc(c.name) + "</div>" +
         '<div class="vc-stand">' + esc(c.stand) + "</div>" +
         '<div class="vc-abils">' + c.abilities.map(function (a) {
@@ -424,6 +432,7 @@
       el.innerHTML = list.map(function (c) {
         return (
           '<button class="pick ' + (s[side] === c.id ? "sel" : "") + '" data-char="' + c.id + '">' +
+            '<span class="pk-fig" aria-hidden="true">' + JOJO.portrait.markup(c, { thumb: true }) + "</span>" +
             '<span class="pk-name">' + esc(c.name) + "</span>" +
             '<span class="pk-stand">' + esc(c.stand) + "</span>" +
             '<span class="pk-part">PARTE ' + c.part + "</span>" +
@@ -529,17 +538,10 @@
           ui.show("roster");
         } else if (go === "versus") {
           ui.show("versus");
+        } else if (go === "lobby") {
+          ui.show("lobby");
         }
       });
-    });
-
-    // reinicio
-    $("resetBtn").addEventListener("click", function () {
-      if (!confirm("¿Borrar todo el progreso de la historia? (El archivo y el modo libre no se tocan.)")) return;
-      JOJO.save.reset();
-      ui.updateSaveChip();
-      ui.renderTitle();
-      ui.toast("Progreso reiniciado.");
     });
 
     // audio
@@ -580,6 +582,8 @@
     $("modal").addEventListener("click", function (e) {
       if (e.target === $("modal")) ui.closeModal();
     });
+
+    if (JOJO.adminUI) JOJO.adminUI.init();
 
     ui.renderTitle();
     ui.show("title");

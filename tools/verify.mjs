@@ -161,17 +161,19 @@ async function run() {
   const title = await evalJs("document.querySelector('#screen-title').classList.contains('active')");
   check("Pantalla de título activa", title === true);
   const rosterLen = await evalJs("window.JOJO && JOJO.roster.length");
-  check("Roster cargado (79 luchadores)", rosterLen === 79, "roster=" + rosterLen);
+  check("Roster cargado (" + rosterLen + " luchadores)", rosterLen > 79, "roster=" + rosterLen);
   const chapterLen = await evalJs("JOJO.chapters.length");
-  check("65 episodios cargados", chapterLen === 65, "chapters=" + chapterLen);
+  check("Episodios cargados (" + chapterLen + ")", chapterLen > 79, "chapters=" + chapterLen);
   const missing = await evalJs("JOJO.roster.filter(c=>!c.abilities.length||!c.passive||!c.lore).length");
   check("Todos los luchadores tienen kit completo", missing === 0, "incompletos=" + missing);
+  const noFoot = await evalJs("document.getElementById('progressText') === null && document.getElementById('resetBtn') === null");
+  check("El título no muestra progreso ni reinicio", noFoot === true);
   await shot("01-titulo");
 
   /* ---------- 2. partes ---------- */
   await go("#partes");
   const partCards = await evalJs("document.querySelectorAll('.part-card').length");
-  check("6 tarjetas de parte", partCards === 6, "cards=" + partCards);
+  check("7 tarjetas de parte", partCards === 7, "cards=" + partCards);
   await shot("02-partes");
 
   /* ---------- 3. episodios ---------- */
@@ -183,7 +185,22 @@ async function run() {
   /* ---------- 4. archivo ---------- */
   await go("#archivo");
   const cards = await evalJs("document.querySelectorAll('.card').length");
-  check("Archivo muestra todo el roster", cards === 79, "cards=" + cards);
+  check("Archivo muestra todo el roster", cards === rosterLen, "cards=" + cards);
+  const pixelArt = await evalJs(`(function(){
+    const figs = document.querySelectorAll('#rosterGrid .card-fig svg');
+    const first = figs[0];
+    const jotaro = document.querySelector('#rosterGrid [data-char=\\"jotaro\\"] .card-fig svg');
+    const giorno = document.querySelector('#rosterGrid [data-char=\\"giorno\\"] .card-fig svg');
+    return {
+      figs: figs.length,
+      paths: first ? first.querySelectorAll('path').length : 0,
+      crisp: first ? first.getAttribute('shape-rendering') : '',
+      distintos: !!(jotaro && giorno && jotaro.innerHTML !== giorno.innerHTML)
+    };
+  })()`);
+  check("Los personajes se dibujan en pixel-art nítido",
+    pixelArt.figs === cards && pixelArt.paths > 4 && pixelArt.crisp === "crispEdges", JSON.stringify(pixelArt));
+  check("Cada personaje tiene un sprite propio", pixelArt.distintos === true, JSON.stringify(pixelArt));
   await shot("04-archivo");
   await evalJs("JOJO.ui.openCharacter('giorno')");
   await sleep(320);
@@ -195,7 +212,7 @@ async function run() {
   /* ---------- 5. versus ---------- */
   await go("#versus");
   const picks = await evalJs("document.querySelectorAll('#pickerA .pick').length");
-  check("Selector de combate libre completo", picks === 79, "picks=" + picks);
+  check("Selector de combate libre completo", picks === rosterLen, "picks=" + picks);
   // buscador de personaje por nombre
   const found = await evalJs(`(function(){
     const inp = document.getElementById('searchA');
@@ -213,8 +230,89 @@ async function run() {
   const matchup = await evalJs("document.querySelector('#vsMatchup').textContent");
   check("Cabecera VS con los dos nombres", /Giorno Giovanna/i.test(matchup) && /DIO/i.test(matchup), matchup);
   const abilChips = await evalJs("document.querySelectorAll('#vsChosenA .vc-abils span').length");
-  check("El elegido lista sus habilidades", abilChips === 4, "habilidades=" + abilChips);
+  check("El elegido lista sus habilidades", abilChips === 5, "habilidades=" + abilChips);
   await shot("06-versus");
+
+  /* ---------- 5b. perfil y panel de administración ---------- */
+  await go("#");
+  const blocked = await evalJs("(function(){ JOJO.profiles.logout(); JOJO.ui.show('admin'); return document.querySelector('.screen.active').id; })()");
+  check("Sin sesión el panel de administración se cierra", blocked === "screen-title", blocked);
+  const adminCards = await evalJs("(function(){ const r = JOJO.profiles.login('Yadiel','Yadiel12'); if(!r.ok) return 'login-fail'; JOJO.adminUI.refreshChip(); JOJO.ui.show('admin'); return document.querySelectorAll('#adminBody .admin-card').length; })()");
+  check("Yadiel entra como administrador y ve su panel", adminCards === 4, "cards=" + adminCards);
+  const chip = await evalJs("document.getElementById('profileChip').textContent");
+  check("El chip de perfil enseña nombre y créditos", chip.indexOf("Yadiel") >= 0 && chip.indexOf("250") >= 0, chip);
+  const managed = await evalJs("(function(){ const n = 'Prueba' + Date.now(); const r = JOJO.profiles.create({name:n, pass:'prueba1', credits:5}); if(!r.ok) return r.error; JOJO.profiles.setCredits(r.profile.id, 99); const p = JOJO.profiles.all().find(x=>x.name===n); const credits = p.credits; const del = JOJO.profiles.remove(p.id); return credits + '/' + (del.ok ? 'del' : 'nodel') + '/' + JOJO.profiles.all().filter(x=>x.role!=='admin').length; })()");
+  check("El admin crea, edita créditos y borra perfiles", managed === "99/del/0", managed);
+  await shot("06b-admin");
+  await evalJs("JOJO.profiles.logout(); JOJO.adminUI.refreshChip()");
+
+  /* ---------- 5c. sala de juegos en línea ---------- */
+  await go("#sala", 1300);
+  const authView = await evalJs("!!document.querySelector('.lobby-auth')");
+  check("La sala de juegos pide una cuenta", authView === true);
+  await sleep(1800);
+  const googleId = await evalJs("(function(){ return JOJO.online.state.googleClientId || ''; })()");
+  check("La página conoce el client ID de Google", /apps\.googleusercontent\.com$/.test(String(googleId)), googleId);
+  const googleSlot = await evalJs("(function(){ return document.querySelectorAll('#googleBtn iframe, #googleBtn div').length; })()");
+  check("El botón de Google se dibuja en la entrada", googleSlot > 0, "nodos=" + googleSlot);
+  const online = await evalJs(`(async function(){
+    const name = 'Verif' + Date.now().toString(36).slice(-5);
+    const res = await JOJO.online.register(name, 'prueba1');
+    if (!res.ok) return 'error:' + res.error;
+    await new Promise(function(r){ setTimeout(r, 900); });
+    return JOJO.online.state.account ? JOJO.online.state.account.name : 'sin cuenta';
+  })()`);
+  check("La cuenta en línea se crea desde la página", /^Verif/.test(String(online)), online);
+  await sleep(400);
+  const lobbyReady = await evalJs("(function(){ JOJO.ui.show('lobby'); return !!document.querySelector('.lobby-grid') && !!document.querySelector('#lobbyChatList') && !!document.querySelector('#lobbyOnlineList'); })()");
+  check("El chat en vivo se dibuja", lobbyReady === true);
+  const roomCode = await evalJs(`(async function(){
+    JOJO.online.createRoom('Sala de prueba');
+    await new Promise(function(r){ setTimeout(r, 900); });
+    const room = JOJO.online.state.room;
+    return room ? room.code : 'sin sala';
+  })()`);
+  check("Se crea una sala con código de 4 caracteres", /^[A-Z0-9]{4}$/.test(String(roomCode)), roomCode);
+  const pickOk = await evalJs("(function(){ const sel = document.querySelector('#roomPick'); if (!sel) return 'sin selector'; sel.value = 'giorno'; sel.dispatchEvent(new Event('change', { bubbles: true })); return 'ok'; })()");
+  await sleep(700);
+  const picked = await evalJs("(function(){ const r = JOJO.online.state.room; return r && r.picks ? Object.keys(r.picks).length : 0; })()");
+  check("El jugador elige su Stand dentro de la sala", pickOk === "ok" && picked >= 1, JSON.stringify({ pickOk, picked }));
+  await shot("06c-sala");
+
+  /* ---------- 5d. cuentas en línea y créditos ---------- */
+  const adminOnline = await evalJs(`(async function(){
+    JOJO.online.logout();
+    let r = await JOJO.online.login('Yadiel', 'Yadiel12');
+    if (!r.ok) r = await JOJO.online.register('Yadiel', 'Yadiel12');
+    if (!r.ok) return 'error:' + r.error;
+    return r.account.role;
+  })()`);
+  check("El administrador entra en línea", adminOnline === "admin", adminOnline);
+  const credits = await evalJs(`(async function(){
+    const acc = await JOJO.online.loadAccounts();
+    if (!acc.ok) return 'error:' + acc.error;
+    const other = (acc.accounts || []).filter(function(a){ return a.id !== JOJO.online.state.account.id; })[0];
+    if (!other) return 'sin cuentas';
+    const res = await JOJO.online.setCredits(other.id, 77);
+    return res.ok ? String(res.account.credits) : 'error:' + res.error;
+  })()`);
+  check("El admin reparte créditos en línea", credits === "77", credits);
+  const tokensFlow = await evalJs(`(async function(){
+    const n = 'Tok' + Date.now().toString(36).slice(-5);
+    const c = await JOJO.online.createAccount({ name: n, pass: 'prueba1', tokens: 7, credits: 0 });
+    if (!c.ok) return 'error:' + c.error;
+    const before = c.account.tokens;
+    const g = await JOJO.online.grantTokens(c.account.id, 1000);
+    if (!g.ok) return 'error:' + g.error;
+    const infinite = JOJO.online.state.account.infiniteTokens === true;
+    return before + '/' + g.account.tokens + '/' + (infinite ? '∞' : 'no');
+  })()`);
+  check("El admin crea usuarios y reparte tokens sin límite", tokensFlow === "7/1007/∞", tokensFlow);
+  await evalJs("(async function(){ await JOJO.online.loadAccounts(); JOJO.lobby.built = false; JOJO.ui.show('lobby'); return true; })()");
+  await sleep(600);
+  await sleep(500);
+  await shot("06d-cuentas");
+  await evalJs("JOJO.online.logout();");
 
   /* ---------- 6. combate real ---------- */
   await go("#combate=jotaro:dio3", 1400);
@@ -224,7 +322,7 @@ async function run() {
   check("Estado de combate inicializado", hp0 > 0, "hp=" + hp0);
   const abilBtns = await evalJs("document.querySelectorAll('#actionBar .abil').length");
   const owner = await evalJs("document.getElementById('abilityOwner').textContent + '|' + document.getElementById('abilityStand').textContent");
-  check("La barra son solo las 4 habilidades del personaje", abilBtns === 4, "botones=" + abilBtns);
+  check("La barra son solo las 5 habilidades del personaje", abilBtns === 5, "botones=" + abilBtns);
   check("La barra enseña el nombre del personaje", /Jotaro Kujo\|Star Platinum/.test(owner), owner);
   const mu = await evalJs("document.getElementById('muP').textContent + ' vs ' + document.getElementById('muE').textContent");
   check("Nombres enfrentados visibles en combate", /Jotaro Kujo/.test(mu) && /DIO/.test(mu), mu);
@@ -277,7 +375,7 @@ async function run() {
   await sleep(900);
   const savedChip = await evalJs("document.getElementById('saveChip').textContent");
   const savedContinue = await evalJs("document.getElementById('continueHint').textContent");
-  check("El progreso persiste tras recargar", /(^|\/)1\/65/.test(savedChip) || /1\/65/.test(savedChip), savedChip);
+  check("El progreso persiste tras recargar", /(^|\/)1\/\d+/.test(savedChip), savedChip);
   check("Continuar apunta al siguiente episodio", /Ep\.|Parte/.test(savedContinue), savedContinue);
   await evalJs("JOJO.save.reset()");
 

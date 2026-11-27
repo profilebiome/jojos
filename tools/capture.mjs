@@ -51,10 +51,11 @@ const proc = spawn(chromePath, [
   await send("Page.navigate", { url });
   await sleep(2200);
   const script = process.argv[6];
+  const waitAfter = Number(process.argv[7] || 2400);
   if (script) {
     await send("Runtime.enable");
     await send("Runtime.evaluate", { expression: script, awaitPromise: true });
-    await sleep(2400);
+    await sleep(waitAfter);
   }
   const r = await send("Page.captureScreenshot", { format: "png" });
   fs.mkdirSync(path.dirname(path.join(ROOT, out)), { recursive: true });

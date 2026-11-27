@@ -18,7 +18,10 @@ export const GAME_FILES = [
   "src/data/roster.part4.js",
   "src/data/roster.part5.js",
   "src/data/roster.part6.js",
+  "src/data/roster.extra.js",
+  "src/data/roster.powers.js",
   "src/data/story.js",
+  "src/data/story.powers.js",
   "src/engine/battle.js"
 ];
 

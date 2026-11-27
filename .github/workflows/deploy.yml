@@ -1,0 +1,49 @@
+# Publica el juego en GitHub Pages cada vez que empujas a main.
+# Requiere: Settings → Pages → Source: GitHub Actions.
+# Cualquier otro hosting solo necesita servir index.html, styles/, src/, dist/ y version.json.
+name: Publicar juego
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Auditoría (datos y balance)
+        run: node tools/audit.mjs
+      - name: Compilar bundle y version.json
+        run: node tools/compile.mjs
+      - name: Preparar el sitio
+        run: |
+          mkdir -p _site
+          cp -r index.html styles src dist version.json _site/
+          if [ -f CNAME ]; then cp CNAME _site/; fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

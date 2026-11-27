@@ -3,6 +3,312 @@
    Cada episodio: héroe fijo (como en el anime), enemigo y guion.
    ========================================================= */
 
+/* ---------------------------------------------------------
+   Episodios añadidos a cada parte. Se insertan JUSTO ANTES
+   del capítulo final de la parte para que el jefe siga siendo
+   el último combate del recorrido.
+   --------------------------------------------------------- */
+const STORY_EXTRA = {
+  1: [
+    {
+      title: "La cruz del trueno", hero: "dire", foe: "dio1",
+      heroBoost: { hp: 1.25, atk: 1.28 },
+      desc: "Dire se enfrenta solo a Dio en la mansión de Windknights. Sabe cómo termina y aun así levanta los brazos.",
+      dial: [
+        ["dire", "Dio Brando. He venido a terminar lo que Zeppeli empezó."],
+        ["dio1", "Otro caballero con una técnica ridícula. ¿De verdad crees que puedes tocarme?"],
+        ["dire", "No necesito tocarte. Necesito que estés quieto un segundo."],
+        ["narrator", "El Hamon cruza el aire en forma de cruz. El hielo empieza a agrietarse."]
+      ]
+    },
+    {
+      title: "La profecía del maestro", hero: "tonpetty", foe: "jack",
+      heroBoost: { hp: 1.25, atk: 1.2 },
+      boost: { hp: 1.4, atk: 1.3 },
+      desc: "Tonpetty abandona el Tíbet y encuentra al Destripador en los túneles de Londres antes que Jonathan.",
+      dial: [
+        ["jack", "Un anciano… ¿cuántos cortes aguanta un anciano?"],
+        ["tonpetty", "Vi tu final hace cuarenta años, muchacho. No hay nada que puedas hacer para cambiarlo."],
+        ["jack", "¡Mientes! ¡Nadie puede ver el futuro!"],
+        ["tonpetty", "Entonces respira. Es lo último que harás con este cuerpo."]
+      ]
+    }
+  ],
+  2: [
+    {
+      title: "El maestro que temía morir", hero: "lisa", foe: "straizo",
+      boost: { hp: 1.6, atk: 1.45 },
+      desc: "Straizo le enseñó a Lisa Lisa todo lo que sabe. Ahora ha dejado de ser humano y ella tiene que devolverle la lección.",
+      dial: [
+        ["straizo", "Lisa Lisa… me diste la vida y yo te di el Hamon. Hoy te devuelvo el regalo."],
+        ["lisa", "Maestro, se puso la máscara. Ya no queda nada de usted."],
+        ["straizo", "Queda lo que siempre quise: no volver a envejecer."],
+        ["lisa", "Entonces no le queda nada que yo pueda perdonar."]
+      ]
+    },
+    {
+      title: "La mansión de las agujas", hero: "joseph", foe: "wiredbeck",
+      boost: { hp: 1.6, atk: 1.5 },
+      desc: "Una mansión abandonada espera a Joseph y a Lisa Lisa. El pelo del dueño se ha vuelto un campo de agujas.",
+      dial: [
+        ["wiredbeck", "Entrad, entrad. El suelo está hecho de mi pelo y las paredes también."],
+        ["joseph", "¡Y yo qué, tú te crees que voy a pisar eso!"],
+        ["wiredbeck", "Los vampiros no piden permiso."],
+        ["joseph", "Y yo no pido turno. ¡Hamon directo!"]
+      ]
+    },
+    {
+      title: "El discípulo enmascarado", hero: "joseph", foe: "straizo",
+      boost: { hp: 1.6, atk: 1.4 },
+      heroBoost: { hp: 1.15, atk: 1.1 },
+      desc: "Straizo buscaba la máscara de piedra y ahora la lleva puesta. Joseph le corta el camino en un callejón de Nueva York.",
+      dial: [
+        ["straizo", "Tu abuelo Jonathan murió por gente como yo."],
+        ["joseph", "Y tú vas a morir por gente como yo. Es simétrico, ¿no?"],
+        ["straizo", "¡Ni tu Hamon ni tus chistes podrán detenerme!"],
+        ["joseph", "De tus chistes nada opino, pero del mio: ¡prepárate!"]
+      ]
+    }
+  ],
+  3: [
+    {
+      title: "El halcón de El Cairo", hero: "iggy", foe: "petshop",
+      heroBoost: { hp: 1.2, atk: 1.2 },
+      desc: "Pet Shop guarda la entrada de la mansión de DIO. Iggy tiene un camino que cruzar y un halcón que atravesar.",
+      dial: [
+        ["narrator", "El Nilo, de noche. Un perro callejero y un halcón que no habla con nadie."],
+        ["iggy", "¿Tú también quieres un trozo de mí? Pues ven."],
+        ["narrator", "Horus levanta el hielo del cauce. The Fool responde con arena."],
+        ["iggy", "¡No pienso quedarme a verlo! ¡Y vamos!"]
+      ]
+    },
+    {
+      title: "La taberna de la niebla", hero: "polnareff", foe: "enya",
+      boost: { hp: 1.3, atk: 1.2 },
+      desc: "Polnareff entra en una taberna vacía. La dueña sonríe como si supiera algo de su hermana.",
+      dial: [
+        ["enya", "Bienvenido, francés. Te prepararé algo calentito."],
+        ["polnareff", "¿Dónde está la mujer que mató a mi hermana?"],
+        ["enya", "Más cerca de lo que crees. Justice ya está cosiendo tus hombros."],
+        ["polnareff", "¡No me hables de mi hermana con esa boca!"]
+      ]
+    },
+    {
+      title: "El videojuego del alma", hero: "kakyoin", foe: "telence",
+      desc: "Kakyoin se sienta frente a una consola antigua. Lo que este hombre empieza a jugar es su alma.",
+      dial: [
+        ["telence", "¿Conoces F-Mega? ¿No? Bueno, tampoco van a llamarme tramposo."],
+        ["kakyoin", "Hierophant Green ya está dentro de la consola."],
+        ["telence", "Atum lee tu alma. Puedo saber qué botón pulsas antes de que lo pulses."],
+        ["kakyoin", "Entonces sabrás que voy a ganar."]
+      ]
+    },
+    {
+      title: "El imán de la calle", hero: "joseph", foe: "mariah",
+      desc: "Joseph y Avdol encuentran la toma de corriente equivocada. Ahora todos los metales de la calle van hacia ellos.",
+      dial: [
+        ["mariah", "Ya están magnetizados. ¿Ven esos cables? Ahí voy a terminar con ustedes."],
+        ["joseph", "¡Avdol, no te muevas que soy un imán viviente!"],
+        ["mariah", "Bastet no perdona. Ahora eres mi metal favorito."],
+        ["joseph", "¡Pues ven a por mí, si tu Stand aguanta un Hamon con acento!"]
+      ]
+    },
+    {
+      title: "El miedo a los adultos", hero: "polnareff", foe: "alessi",
+      boost: { hp: 1.35, atk: 1.2 },
+      desc: "Alessi convierte a Polnareff en un niño de siete años. Silver Chariot no se vuelve más pequeño, pero Polnareff sí.",
+      dial: [
+        ["alessi", "¡Mira al valiente Polnareff! ¡Un niño con una espadita!"],
+        ["polnareff", "¡Te voy a… espera, ¿por qué hablo así?"],
+        ["alessi", "Porque Sethan te devolvió al año en que llorabas por tu hermana."],
+        ["polnareff", "¡Entonces lloraré ahora y me llevo la espadita conmigo!"]
+      ]
+    },
+    {
+      title: "Los hermanos Boingo", hero: "joseph", foe: "oingo",
+      boost: { hp: 1.3, atk: 1.15 },
+      desc: "Un hombre con la cara de Joseph se le queda mirando demasiado tiempo. Probablemente no es Joseph.",
+      dial: [
+        ["oingo", "(…si parezco él, no sospechará nada. Perfecto.) JoJo, soy yo, tu amigo."],
+        ["joseph", "Uh, yo también soy yo. Y ese truco tiene Khnum escrito en todas partes."],
+        ["oingo", "¡Imposible! ¡Mi cara es idéntica!"],
+        ["joseph", "Tu cara sí. Tu manera de respirar, no."]
+      ]
+    }
+  ],
+  4: [
+    {
+      title: "La trattoria milagrosa", hero: "okuyasu", foe: "tonio",
+      heroBoost: { hp: 1.1, atk: 1.3 },
+      boost: { hp: 1.6, atk: 1.2 },
+      desc: "Okuyasu entra por primera vez en Trattoria Trussardi y descubre que un plato puede curarle cosas que ni sabía que tenía.",
+      dial: [
+        ["tonio", "Bienvenido. Esta noche solo sirvo lo que su cuerpo necesita."],
+        ["okuyasu", "¿Y lo que mi cuerpo necesita es un duelo de Stands?"],
+        ["tonio", "Pearl Jam cura. La pregunta es si tu Stand aguanta la receta."],
+        ["okuyasu", "¡The Hand no rechaza una comida gratis!"]
+      ]
+    },
+    {
+      title: "El alienígena de Morioh", hero: "josuke", foe: "mikitaka",
+      boost: { hp: 1.6, atk: 1.5 },
+      desc: "Josuke conoce a un estudiante que asegura ser extraterrestre y que se acaba de convertir en un par de zapatos.",
+      dial: [
+        ["josuke", "A ver, repite eso de que eres de otro planeta."],
+        ["mikitaka", "Mi Stand se llama Earth, Wind and Fire. ¿No te resulta obvio?"],
+        ["josuke", "¡No, no me resulta obvio en absoluto!"],
+        ["mikitaka", "Entonces tendrás que comprobarlo en combate."]
+      ]
+    },
+    {
+      title: "Piedra, papel o tijera", hero: "rohan", foe: "ken",
+      boost: { hp: 1.3, atk: 1.2 },
+      desc: "Un niño reta a Rohan a piedra, papel o tijera. Si pierde tres veces, perderá su Stand.",
+      dial: [
+        ["ken", "Si gano tres rondas, tu Heaven's Door es mío."],
+        ["rohan", "Y si pierdo, ¿qué? ¿Me quedo sin poder leer a la gente? ¡Acepto!"],
+        ["ken", "¡Piedra!"],
+        ["rohan", "Ji, ji… esto es material para mi manga."]
+      ]
+    },
+    {
+      title: "La torre de hierro", hero: "koichi", foe: "toyohiro",
+      boost: { hp: 1.2, atk: 1.2 },
+      desc: "Koichi se acerca a una torre de hierro para investigar y descubre que el hombre que vive dentro no puede salir… y no quiere que nadie entre.",
+      dial: [
+        ["toyohiro", "Llevo tres años dentro de esta torre. Ni un paso más."],
+        ["koichi", "¡Entonces no me acerco! ¡Echo un vistazo y me voy!"],
+        ["toyohiro", "Nadie mira y se va. Super Fly no lo permite."],
+        ["koichi", "Echoes ya está en el suelo, así que… ¡lo siento!" ]
+      ]
+    }
+  ],
+  5: [
+    {
+      title: "La prueba de la flecha", hero: "giorno", foe: "polpo",
+      boost: { hp: 1.6, atk: 1.4 },
+      desc: "Giorno entra en la celda del capo con una vela encendida. Si la llama se apaga, Black Sabbath despertará.",
+      dial: [
+        ["polpo", "Pasa, muchacho. Enciende la vela y no dejes que se apague."],
+        ["giorno", "He venido a lo que vine, capo. Y no es precisamente a hablar."],
+        ["polpo", "¿Sabes lo que hace Black Sabbath con los que se atreven?"],
+        ["giorno", "Lo mismo que yo con los que se atreven. Vamos a verlo."]
+      ]
+    },
+    {
+      title: "El tiburón del canal", hero: "narancia", foe: "squalo",
+      desc: "Squalo emerge del agua de Venecia. Narancia está en el aire, que es donde Aerosmith es más rápido.",
+      dial: [
+        ["squalo", "Puedo desaparecer en cualquier líquido. Tu avioncito no sirve de nada."],
+        ["narancia", "Claro, por eso lo llamo ‘avioncito’ y no ‘detector de tiburones’."],
+        ["squalo", "¡Clash te arrancará las piernas en el próximo salto!"],
+        ["narancia", "Pues salta, que Aerosmith ya está encima de ti."]
+      ]
+    },
+    {
+      title: "La lengua que miente", hero: "narancia", foe: "tiziano",
+      boost: { hp: 1.35, atk: 1.2 },
+      desc: "Tiziano se esconde detrás de las palabras de Narancia. Todo lo que diga ahora puede volverse en su contra.",
+      dial: [
+        ["tiziano", "Di ‘voy a ganar’. Vamos, dilo."],
+        ["narancia", "¡Voy a… ! ¿Por qué no puedo decirlo?"],
+        ["tiziano", "Porque Talking Head está en tu lengua. Ahora mientes aunque no quieras."],
+        ["narancia", "Entonces no hablaré. Solo dispararé."]
+      ]
+    },
+    {
+      title: "La piedra que rueda", hero: "bucciarati", foe: "scolippi",
+      boost: { hp: 1.35, atk: 1.2 },
+      desc: "Bucciarati interroga a un escultor que ha predicho seis muertes. La piedra que sigue a su hija no se puede romper.",
+      dial: [
+        ["scolippi", "No la sigo yo. La piedra sigue a tu hija. Ni siquiera yo puedo romperla."],
+        ["bucciarati", "¿Y si me pongo delante de ella?"],
+        ["scolippi", "Entonces también rodará hacia ti."],
+        ["bucciarati", "Sticky Fingers ya está en el suelo. Vamos a ver qué rompe qué."]
+      ]
+    }
+  ],
+  6: [
+    {
+      title: "Highway to Hell", hero: "ermes", foe: "mcqueen",
+      boost: { hp: 1.6, atk: 1.5 },
+      desc: "Thunder McQueen quiere morir y llevarse a alguien por delante. Ermes ha decidido que no va a ser ella.",
+      dial: [
+        ["mcqueen", "Si me tiro, tú te caes. Si me ahogo, te ahogas. Bonito, ¿verdad?"],
+        ["ermes", "Bonito sería que te callaras un rato."],
+        ["mcqueen", "¡Highway to Hell ya está en tus tobillos!"],
+        ["ermes", "Kiss tiene algo que decir sobre eso."]
+      ]
+    },
+    {
+      title: "La deuda de la granja", hero: "jolyne", foe: "miraschon",
+      boost: { hp: 1.6, atk: 1.5 },
+      desc: "Una apuesta de 120 minutos de flexiones en una granja de pollos. Si Jolyne pierde, Marilyn Manson se lleva algo más que tiempo.",
+      dial: [
+        ["miraschon", "¿Aceptas? Si pierdes, me quedo con tus órganos."],
+        ["jolyne", "¿Cuántas flexiones decías? ¿120 en un minuto?"],
+        ["miraschon", "Marilyn Manson ya está contando."],
+        ["jolyne", "Pues que cuente, que Stone Free también está trabajando."]
+      ]
+    },
+    {
+      title: "El bebé verde", hero: "jolyne", foe: "greenbaby",
+      boost: { hp: 1.6, atk: 1.5 },
+      desc: "Un bebé nacido de un hueso de DIO. Cada paso hacia él reduce a Jolyne a la mitad de su tamaño.",
+      dial: [
+        ["jolyne", "¡Cada vez que me acerco me hago más pequeña!"],
+        ["narrator", "El Bebé Verde sonríe. La hierba a su alrededor ya es un bosque de su altura."],
+        ["jolyne", "Entonces dejaré de acercarme. Stone Free puede hilar desde aquí."],
+        ["narrator", "El hilo atraviesa la guarida verde como si buscara a su padre."]
+      ]
+    }
+  ],
+  7: [
+    {
+      title: "El maestro y el discípulo", hero: "lisa", foe: "straizo",
+      boost: { hp: 1.6, atk: 1.45 },
+      desc: "El Straizo humano viaja en el tiempo para ver a su alumna con la máscara puesta. Lo que encuentra no es Lisa Lisa: es la mujer que lo matará.",
+      dial: [
+        ["straizo", "Te enseñé a respirar. ¿Quién te enseñó esto?"],
+        ["lisa", "Usted, maestro. Usted me enseñó a no dudar nunca."],
+        ["straizo", "Entonces he tardado setenta años en entender al Otro."],
+        ["lisa", "No se ha entendido a sí mismo. Eso es distinto."]
+      ]
+    },
+    {
+      title: "Cazadores de almas", hero: "telence", foe: "darby",
+      desc: "Dos hermanos jugadores se sientan frente a frente. Solo uno va a levantarse con la honestidad intacta.",
+      dial: [
+        ["darby", "Telence, no me hagas esto. Tú conoces mis reglas."],
+        ["telence", "Hermano, tus reglas son pretextos. Vi tu alma antes de sentarme."],
+        ["darby", "¡El Osiris no acepta apuestas sin apuestas!"],
+        ["telence", "Entonces apostemos lo único que te queda: estoicismo."]
+      ]
+    },
+    {
+      title: "Cocina contra llamas", hero: "akira", foe: "tonio",
+      boost: { hp: 1.6, atk: 1.2 },
+      desc: "Akira Otoishi entra en la trattoria a comer gratis. Tonio, por primera vez, cocina algo que no sana nada.",
+      dial: [
+        ["akira", "¡Dame de comer y te dejo vivo! Red Hot Chili Pepper ya lamió tu instalación eléctrica."],
+        ["tonio", "Los ingredientes de esta noche no van a curarte."],
+        ["akira", "¿Y qué me van a hacer?"],
+        ["tonio", "Picarte. Pearl Jam, al fuego."]
+      ]
+    },
+    {
+      title: "El halcón contra la pantera", hero: "petshop", foe: "towerofgray",
+      desc: "Dos portadores voladores se cruzan en un crucero vacío: una pantera eléctrica y un halcón que dispara hielo desde el cielo.",
+      dial: [
+        ["towerofgray", "Te devoraré pluma por pluma, halcón de DIO."],
+        ["towerofgray", "Mi Gray Fly ya está dentro de la cubierta. Todo metal de este barco es mío."],
+        ["petshop", "(Graznido)"],
+        ["narrator", "El halcón no responde: sube, gira y lanza esquirlas de hielo contra la pantera de seda."]
+      ]
+    }
+  ]
+};
+
 JOJO.storyParts = [
   {
     part: 1, roman: "I", name: "Phantom Blood", es: "Sangre Fantasma",
@@ -11,6 +317,7 @@ JOJO.storyParts = [
     chapters: [
       {
         title: "El hermano maldito", hero: "jonathan", foe: "dio1",
+        heroBoost: { hp: 1.2, atk: 1.15 },
         desc: "Dio Brando ha llegado a la mansión Joestar. Solo hay una forma de detenerlo.",
         dial: [
           ["narrator", "Inglaterra, 1880. La mansión Joestar recibe a un niño adoptado con ojos de serpiente."],
@@ -66,6 +373,7 @@ JOJO.storyParts = [
       },
       {
         title: "SRWWRYYYY", hero: "jonathan", foe: "dio1",
+        heroBoost: { hp: 1.28, atk: 1.2 },
         desc: "El castillo de Dio. La última batalla entre dos hermanos que nunca lo fueron.",
         dial: [
           ["dio1", "¡Mira mi poder, JoJo! ¡Soy inmortal!"],
@@ -149,7 +457,7 @@ JOJO.storyParts = [
       },
       {
         title: "Forma de Vida Definitiva", hero: "joseph", foe: "kars",
-        heroBoost: { hp: 1.38, atk: 1.3 },
+        heroBoost: { hp: 1.5, atk: 1.4 },
         desc: "Kars se ha convertido en la forma de vida suprema. El volcán es la última esperanza.",
         dial: [
           ["kars", "¡¡SOY LA FORMA DE VIDA SUPREMA!! Ningún humano puede tocarme."],
@@ -344,6 +652,7 @@ JOJO.storyParts = [
       },
       {
         title: "El rayo de Morioh", hero: "josuke", foe: "akira",
+        heroBoost: { hp: 1.22, atk: 1.16 },
         desc: "Akira ha absorbido toda la electricidad del pueblo. Josuke debe cortarle el suministro.",
         dial: [
           ["akira", "¡Sin cables no soy nada, pero ahora soy la red entera!"],
@@ -507,7 +816,7 @@ JOJO.storyParts = [
       },
       {
         title: "El Boss", hero: "bucciarati", foe: "diavolo",
-        heroBoost: { hp: 1.36, atk: 1.28 },
+        heroBoost: { hp: 1.46, atk: 1.36 },
         desc: "Bucciarati descubre la verdad: el Boss es un hombre que borra el tiempo.",
         dial: [
           ["diavolo", "¡KING CRIMSON! ¡Tu futuro ya fue borrado!"],
@@ -660,29 +969,197 @@ JOJO.storyParts = [
         boost: { hp: 1.0, atk: 1.12 }
       }
     ]
+  },
+  {
+    part: 7, roman: "VII", name: "Crónicas Apócrifas", es: "Historias paralelas",
+    year: "Fuera del canon", color: "#ff6a4d",
+    desc: "Duelos que nunca ocurrieron: generaciones cruzadas, viejos enemigos y revanchas imposibles. Nada de esto está en el anime, pero todo podría haber pasado.",
+    chapters: [
+      {
+        title: "La ola contra el pilar", hero: "jonathan", foe: "santana",
+        heroBoost: { hp: 1.2, atk: 1.15 },
+        desc: "Un caballero de 1880 contra un hombre que lleva diez mil años dormido. El Hamon toca por primera vez un cuerpo de piedra.",
+        dial: [
+          ["narrator", "El pilar se abre en un sótano de México. Jonathan Joestar está muy lejos de casa."],
+          ["santana", "…Comida. Eres comida que respira."],
+          ["jonathan", "Soy un caballero. Y un caballero no se deja devorar."],
+          ["santana", "Entonces respira más rápido. Te queda poco tiempo."]
+        ]
+      },
+      {
+        title: "Dos maestros del Hamon", hero: "zeppeli", foe: "caesar",
+        desc: "Will A. Zeppeli contra Caesar Anthonio Zeppeli: el abuelo y el nieto, cara a cara, sin nada que perdonarse.",
+        dial: [
+          ["caesar", "Así que tú eres el Zeppeli del que habla la familia. Esperaba más."],
+          ["zeppeli", "Y yo esperaba un alumno con humildad. Los dos estamos decepcionados."],
+          ["caesar", "¡Burbujas de Hamon! ¡Esto es lo que tu apellido aprendió a hacer sin ti!"],
+          ["zeppeli", "Entonces demuéstralo. El Hamon no se hereda: se respira."]
+        ]
+      },
+      {
+        title: "Ogre Street nunca olvida", hero: "speedwagon", foe: "jack",
+        heroBoost: { hp: 1.15, atk: 1.1 },
+        desc: "Sin Stand y sin Hamon: Robert E. O. Speedwagon contra el destripador que aterrorizó su barrio.",
+        dial: [
+          ["jack", "Un hombre sin poderes. Esto será rápido."],
+          ["speedwagon", "Ogre Street me enseñó que un cuchillo se quita con otro cuchillo."],
+          ["narrator", "El callejón huele a carbón, sangre y a una ciudad que no perdona."],
+          ["speedwagon", "¡Y yo conozco cada esquina de esta ciudad!"]
+        ]
+      },
+      {
+        title: "El mismo rostro, otra época", hero: "dio1", foe: "dio3",
+        heroBoost: { hp: 1.5, atk: 1.45 },
+        desc: "El DIO de la máscara de piedra contra el DIO del mundo detenido. Dos vidas, un solo nombre.",
+        dial: [
+          ["narrator", "Un espejo que no debería existir devuelve dos reflejos idénticos y opuestos."],
+          ["dio1", "Ese cuello… ese porte. Tú eres yo, pero con siglos encima."],
+          ["dio3", "Y tú eres yo sin haber aprendido nada. Ni siquiera tienes un Stand."],
+          ["dio1", "Tengo algo mejor: todo el tiempo del mundo para arrebatártelo."]
+        ]
+      },
+      {
+        title: "Fuego que no se apaga", hero: "avdol", foe: "esidisi",
+        desc: "Magician's Red contra los modos de fuego de los hombres del pilar. Dos maneras de dominar la misma llama.",
+        dial: [
+          ["esidisi", "Tu fuego es pequeño, como tu tiempo en esta tierra."],
+          ["avdol", "El fuego no se mide: se dirige. Y yo sé hacia dónde."],
+          ["esidisi", "¡Entonces arde conmigo hasta que uno de los dos sea ceniza!"]
+        ]
+      },
+      {
+        title: "La espada que recuerda", hero: "polnareff", foe: "anubis",
+        desc: "Anubis ha olvidado a todos sus usuarios. Polnareff quiere que recuerde el precio de cada uno.",
+        dial: [
+          ["anubis", "Otra mano, otra vida. Siempre encuentro quien me empuñe."],
+          ["polnareff", "Yo conocí a Silver Chariot antes de conocerte. No eres tan especial."],
+          ["anubis", "¡Entonces serás el hueso número cien de mi filo!"],
+          ["polnareff", "Solo si consigues tocarme, chatarra."]
+        ]
+      },
+      {
+        title: "El cartel de Morioh", hero: "josuke", foe: "kira",
+        heroBoost: { hp: 1.2, atk: 1.15 },
+        desc: "Kira ha vuelto a Morioh, y esta vez nadie va a dejar que se esconda entre las paredes.",
+        dial: [
+          ["kira", "Solo quería una vida tranquila. Ustedes no me dejaron tenerla."],
+          ["josuke", "Tranquila… con manos ajenas en el bolsillo. Eso no es vida."],
+          ["kira", "Killer Queen ya tocó tu abrigo, Josuke."],
+          ["josuke", "¡Crazy Diamond! ¡Entonces lo deshago todo!"]
+        ]
+      },
+      {
+        title: "Un segundo de más", hero: "jotaro", foe: "kirabtd",
+        heroBoost: { hp: 1.18, atk: 1.12 },
+        desc: "Bites the Dust reinicia el día. Star Platinum detiene un instante. Alguien tiene que ceder.",
+        dial: [
+          ["kirabtd", "Este día ya terminó cuatro veces, Jotaro. Siempre de la misma manera."],
+          ["jotaro", "Entonces cambiaré la quinta. Star Platinum."],
+          ["kirabtd", "¡No puedes vencer lo que ya ocurrió!"],
+          ["jotaro", "Yare yare daze… El tiempo solo avanza para quien lo mira."]
+        ]
+      },
+      {
+        title: "Dos que borran el tiempo", hero: "giorno", foe: "diavolo",
+        desc: "King Crimson borra el futuro; Gold Experience Requiem lo devuelve a cero. El mismo Passione, dos finales.",
+        dial: [
+          ["diavolo", "Ya vi cómo termina esto. Borraré ese instante."],
+          ["giorno", "Ese es tu error, Diavolo: no hay final que puedas borrar dos veces."],
+          ["diavolo", "¡KING CRIMSON!"],
+          ["giorno", "Gold Experience Requiem. Vuelve a cero."]
+        ]
+      },
+      {
+        title: "La última moneda", hero: "mista", foe: "holhorse",
+        desc: "Dos pistoleros, un callejón y seis balas que deciden cuál de los dos sale caminando.",
+        dial: [
+          ["holhorse", "El Emperor nunca falla. Es la ventaja de tener un arma que piensa."],
+          ["mista", "El mío no piensa. Solo cuenta. Y nunca me deja en cuatro."],
+          ["holhorse", "¿Superstición? En un tiroteo eso te mata."],
+          ["mista", "No. Me mantiene vivo."]
+        ]
+      },
+      {
+        title: "El viento contra el cielo", hero: "weather", foe: "puccimih",
+        heroBoost: { hp: 1.25, atk: 1.2 },
+        desc: "Made in Heaven acelera el universo. Weather Report convoca la tormenta que puede detenerlo.",
+        dial: [
+          ["puccimih", "¡El tiempo se acelera! ¡Todo lo que amas ya es pasado!"],
+          ["weather", "Entonces lloverá sobre el pasado."],
+          ["puccimih", "¡Nadie puede alcanzarme a esta velocidad!"],
+          ["weather", "No necesito alcanzarte. Solo necesito que el cielo te vea."]
+        ]
+      },
+      {
+        title: "La prisión de cristal", hero: "jolyne", foe: "pucci",
+        heroBoost: { hp: 1.2, atk: 1.12 },
+        desc: "Green Dolphin otra vez, la misma capilla, el mismo sacerdote. Jolyne ya sabe cómo termina.",
+        dial: [
+          ["pucci", "Volviste. El destino insiste en repetirse."],
+          ["jolyne", "Volví porque mi padre me enseñó a no aceptar un guion escrito por otro."],
+          ["pucci", "Whitesnake tomará tu memoria y tu Stand."],
+          ["jolyne", "Stone Free ya está en tus pies, padre."]
+        ]
+      },
+      {
+        title: "El heredero de la flecha", hero: "giorno", foe: "puccimih",
+        heroBoost: { hp: 1.2, atk: 1.18 },
+        desc: "Dos hombres que tocaron el cielo con una flecha. Solo uno puede quedarse con el futuro.",
+        dial: [
+          ["puccimih", "La flecha me eligió para reescribir el universo."],
+          ["giorno", "La flecha me eligió para que nadie más decida por los demás."],
+          ["puccimih", "¡Made in Heaven no conoce rival!"],
+          ["giorno", "Requiem tampoco conoce final."]
+        ]
+      },
+      {
+        title: "El trono de los siglos", hero: "kars", foe: "puccimih",
+        heroBoost: { hp: 1.15, atk: 1.2 },
+        desc: "El ser perfecto contra el sacerdote que reescribió el tiempo. Dos finales de dos sagas, frente a frente.",
+        dial: [
+          ["kars", "Diez mil años esperando la cima. Y ahora aparece un hombre que dice haber visto el final."],
+          ["puccimih", "Yo no lo vi. Yo lo escribí."],
+          ["kars", "Entonces escríbelo otra vez. Con mi nombre en la última página."],
+          ["narrator", "El cielo se parte en dos: una mitad arde, la otra se acelera."]
+        ]
+      }
+    ]
   }
 ];
 
 /* ------------------- índice plano de episodios ------------------- */
-JOJO.chapters = [];
-JOJO.chapterById = {};
-JOJO.storyParts.forEach(function (p) {
-  p.chapters.forEach(function (ch, i) {
-    const id = "p" + p.part + "e" + (i + 1);
-    const norm = Object.assign({
-      id: id, part: p.part, n: i + 1, season: p,
-      title: ch.title, hero: ch.hero, foe: ch.foe, desc: ch.desc || "",
-      dial: ch.dial || [], boost: ch.boost || null, reward: ch.reward || null
-    }, ch);
-    norm.id = id;
-    norm.part = p.part;
-    norm.n = i + 1;
-    norm.season = p;
-    JOJO.chapters.push(norm);
-    JOJO.chapterById[id] = norm;
+/* Se reconstruye desde la lista base de cada parte, de modo que las
+   ampliaciones de historia puedan añadirse y volver a indexar. */
+JOJO.storyExtra = STORY_EXTRA;
+JOJO.rebuildChapters = function () {
+  JOJO.chapters = [];
+  JOJO.chapterById = {};
+  JOJO.storyParts.forEach(function (p) {
+    if (!p._baseChapters) p._baseChapters = p.chapters.slice();
+    const base = p._baseChapters;
+    const extra = (JOJO.storyExtra && JOJO.storyExtra[p.part]) || [];
+    const ordered = extra.length
+      ? base.slice(0, -1).concat(extra, base.slice(-1))
+      : base.slice();
+    p.chapters = ordered;
+    ordered.forEach(function (ch, i) {
+      const id = "p" + p.part + "e" + (i + 1);
+      const norm = Object.assign({
+        id: id, part: p.part, n: i + 1, season: p,
+        title: ch.title, hero: ch.hero, foe: ch.foe, desc: ch.desc || "",
+        dial: ch.dial || [], boost: ch.boost || null, reward: ch.reward || null
+      }, ch);
+      norm.id = id;
+      norm.part = p.part;
+      norm.n = i + 1;
+      norm.season = p;
+      JOJO.chapters.push(norm);
+      JOJO.chapterById[id] = norm;
+    });
+    p.chapters = JOJO.chapters.filter(function (c) { return c.part === p.part; });
   });
-  p.chapters = JOJO.chapters.filter(function (c) { return c.part === p.part; });
-});
+  return JOJO.chapters;
+};
 
 JOJO.chaptersByPart = function (part) {
   return JOJO.chapters.filter(function (c) { return c.part === part; });
@@ -692,3 +1169,5 @@ JOJO.nextChapter = function (id) {
   const i = JOJO.chapters.findIndex(function (c) { return c.id === id; });
   return i >= 0 && i < JOJO.chapters.length - 1 ? JOJO.chapters[i + 1] : null;
 };
+
+JOJO.rebuildChapters();

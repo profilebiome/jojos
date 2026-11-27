@@ -107,6 +107,89 @@
     if (partInfo) JOJO.parts.push(partInfo);
   };
 
+  /* ------------------------- poderes extra (5.º slot) -------------------------
+     Cada luchador recibe una técnica más según su arquetipo. Se resuelve en
+     el índice para que los datos del roster no tengan que repetirla en cada ficha. */
+  const EXTRA_POWERS = {
+    rush: {
+      name: "Ráfaga de Stand",
+      desc: "Encadena dos golpes rápidos con {stand}. Barata y con enfriamiento corto.",
+      quote: "¡ATATATATA!",
+      cost: 18, cd: 2,
+      effects: [{ type: "damage", power: 26, hits: 2 }]
+    },
+    hamon: {
+      name: "Sobrecarga de Hamon",
+      desc: "Concentra la respiración en {stand}: golpe solar que además sube tu ataque.",
+      quote: "¡Respiro profundo!",
+      cost: 16, cd: 2,
+      effects: [{ type: "damage", power: 30, element: "hamon" }, { type: "buff", stat: "atk", pct: 0.18, turns: 2 }]
+    },
+    blood: {
+      name: "Festín de sangre",
+      desc: "Muerde y drena con {stand}: daño, curación propia y sangrado en el rival.",
+      quote: "¡Tu sangre me pertenece!",
+      cost: 18, cd: 2,
+      effects: [{ type: "damage", power: 22 }, { type: "heal", pct: 0.09 }, { type: "status", id: "bleed", turns: 2, chance: 0.6 }]
+    },
+    boss: {
+      name: "Decreto del jefe",
+      desc: "{stand} atraviesa la guardia: daño perforante y defensa rival rota.",
+      quote: "¡Arrodíllate!",
+      cost: 24, cd: 3,
+      effects: [{ type: "damage", power: 28, ignoreDef: true }, { type: "debuff", stat: "def", pct: 0.18, turns: 2 }]
+    },
+    guard: {
+      name: "Guardia absoluta",
+      desc: "{stand} se repliega: barrera, defensa reforzada y regeneración.",
+      quote: "No pienso ceder.",
+      cost: 14, cd: 2,
+      effects: [{ type: "shield", value: 26, turns: 2 }, { type: "buff", stat: "def", pct: 0.3, turns: 2 }, { type: "status", id: "regen", turns: 2 }]
+    },
+    mind: {
+      name: "Lectura del rival",
+      desc: "Estudia el patrón enemigo con {stand}: energía, precisión y rival más lento.",
+      quote: "Ya vi tu próximo movimiento.",
+      cost: 12, cd: 2,
+      effects: [{ type: "sp", value: 16 }, { type: "buff", stat: "crit", pct: 0.2, turns: 3 }, { type: "debuff", stat: "spd", pct: 0.2, turns: 2 }]
+    },
+    ranged: {
+      name: "Disparo calculado",
+      desc: "Aprovecha el alcance de {stand}: daño perforante y ceguera probable.",
+      quote: "No necesito ver para acertar.",
+      cost: 16, cd: 2,
+      effects: [{ type: "damage", power: 32, ignoreDef: true }, { type: "status", id: "blind", turns: 2, chance: 0.55 }]
+    }
+  };
+
+  JOJO.extraPowerKind = function (ch) {
+    const tags = ch.tags || [];
+    const role = String(ch.role || "").toLowerCase();
+    const has = function (list) { return list.some(function (t) { return tags.indexOf(t) >= 0; }); };
+    if (has(["vampiro", "vampire", "zombie"])) return "blood";
+    if (has(["hamon"]) || role.indexOf("hamon") >= 0) return "hamon";
+    if (role.indexOf("jefe") >= 0 || has(["jefe", "final"])) return "boss";
+    if (role.indexOf("tanque") >= 0 || role.indexOf("armadura") >= 0 || role.indexOf("guard") >= 0) return "guard";
+    if (role.indexOf("alcance") >= 0 || role.indexOf("pistol") >= 0 || role.indexOf("francotirador") >= 0 || role.indexOf("tiro") >= 0) return "ranged";
+    if (role.indexOf("apest") >= 0 || role.indexOf("estrateg") >= 0 || role.indexOf("ment") >= 0 || role.indexOf("alquimista") >= 0) return "mind";
+    return "rush";
+  };
+
+  JOJO.extraPower = function (ch, index) {
+    const kind = JOJO.extraPowerKind(ch);
+    const base = EXTRA_POWERS[kind] || EXTRA_POWERS.rush;
+    return {
+      id: ch.id + "-x" + (index == null ? "" : index),
+      name: base.name,
+      desc: base.desc.replace("{stand}", ch.stand || ch.name),
+      quote: base.quote,
+      cost: base.cost,
+      cd: base.cd,
+      target: "foe",
+      effects: JSON.parse(JSON.stringify(base.effects))
+    };
+  };
+
   /* Índice y normalización del roster (se ejecuta al iniciar la app) */
   JOJO.buildIndex = function () {
     const byId = new Map();
@@ -121,6 +204,7 @@
       ch.abilities = (ch.abilities || []).map(function (a, i) {
         return Object.assign({ id: a.id || (ch.id + "-a" + i), cost: 0, cd: 0, target: "foe", effects: [] }, a);
       });
+      if (ch.abilities.length < 5) ch.abilities.push(JOJO.extraPower(ch, ch.abilities.length));
       if (!ch.passive) ch.passive = { name: "Instinto de combate", desc: "Sin efecto pasivo especial.", mods: {} };
       ch.passive.mods = ch.passive.mods || {};
       byId.set(ch.id, ch);

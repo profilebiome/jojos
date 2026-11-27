@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>JOJO — Stand Battle: Stardust Legacy</title>
-<meta name="description" content="Juego de combate por turnos con todos los Stands de JoJo's Bizarre Adventure y modo historia parte por parte." />
+<meta name="description" content="Juego de combate por turnos con 100 Stands de JoJo's Bizarre Adventure, 105 episodios de historia y sala de juegos en línea con chat y duelos entre amigos." />
 <link rel="stylesheet" href="styles/main.css" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b0b10'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23e0218a' font-family='Impact'%3EJ%3C/text%3E%3C/svg%3E" />
 </head>
@@ -22,8 +22,13 @@
     <button data-nav="parts">Historia</button>
     <button data-nav="versus">Combate libre</button>
     <button data-nav="roster">Archivo</button>
+    <button data-nav="lobby" id="lobbyNav">Sala de juegos</button>
+    <button data-nav="admin" id="adminNav" class="admin-nav" hidden>Admin</button>
     <button id="audioBtn" class="ghost" title="Sonido">♪ ON</button>
   </nav>
+  <button class="profile-chip" id="profileChip" title="Perfil y créditos">
+    <span class="pc-avatar">?</span><span class="pc-name">Entrar</span>
+  </button>
   <div class="save-chip" id="saveChip">—</div>
 </header>
 
@@ -45,10 +50,7 @@
         <button class="menu-btn" data-go="parts"><span class="k">Ⅰ-Ⅵ</span><span class="lbl">Modo Historia<em>Parte por parte, como el anime</em></span></button>
         <button class="menu-btn" data-go="versus"><span class="k">VS</span><span class="lbl">Combate libre<em>Cualquier Stand contra cualquier Stand</em></span></button>
         <button class="menu-btn" data-go="roster"><span class="k">⌘</span><span class="lbl">Archivo de Stands<em>Fichas, stats y habilidades</em></span></button>
-      </div>
-      <div class="title-foot">
-        <span id="progressText">Sin datos de partida</span>
-        <button class="link" id="resetBtn">Reiniciar progreso</button>
+        <button class="menu-btn" data-go="lobby"><span class="k">◍</span><span class="lbl">Sala de juegos<em>Chat en vivo, amigos y duelos por turnos</em></span></button>
       </div>
     </div>
   </section>
@@ -57,7 +59,7 @@
   <section class="screen" id="screen-parts">
     <div class="screen-head">
       <h2>Selecciona una parte</h2>
-      <p>Seis partes. Seis generaciones. Todos los enemigos del anime, uno por uno.</p>
+      <p>Siete partes. Siete generaciones. Todos los enemigos del anime, uno por uno. Y algunos duelos que nunca ocurrieron.</p>
     </div>
     <div class="parts-grid" id="partsGrid"></div>
   </section>
@@ -88,12 +90,16 @@
     </div>
 
     <div class="arena">
+      <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
       <div class="fighter player" id="fighterP">
         <div class="fighter-head">
           <div class="fi-name" id="pName">—</div>
           <div class="fi-stand" id="pStand">—</div>
         </div>
-        <div class="sigil" id="pSigil"><span class="sigil-kanji">ゴ</span></div>
+        <div class="sigil" id="pSigil">
+          <div class="stage-figure" id="pFigure"></div>
+          <span class="sigil-kanji">ゴ</span>
+        </div>
         <div class="bars">
           <div class="bar hp"><i id="pHpBar"></i><span id="pHpText">0/0</span></div>
           <div class="bar sp"><i id="pSpBar"></i><span id="pSpText">0/0</span></div>
@@ -102,6 +108,7 @@
       </div>
 
       <div class="arena-mid">
+        <div class="impact-who" id="impactWho"></div>
         <div class="impact" id="impact"></div>
         <div class="log" id="log"></div>
         <div class="turn-banner" id="turnBanner">—</div>
@@ -112,7 +119,10 @@
           <div class="fi-name" id="eName">—</div>
           <div class="fi-stand" id="eStand">—</div>
         </div>
-        <div class="sigil" id="eSigil"><span class="sigil-kanji">ゴ</span></div>
+        <div class="sigil" id="eSigil">
+          <div class="stage-figure" id="eFigure"></div>
+          <span class="sigil-kanji">ゴ</span>
+        </div>
         <div class="bars">
           <div class="bar hp"><i id="eHpBar"></i><span id="eHpText">0/0</span></div>
           <div class="bar sp"><i id="eSpBar"></i><span id="eSpText">0/0</span></div>
@@ -128,12 +138,12 @@
     </div>
     <div class="actionbar" id="actionBar"></div>
     <div class="utilbar">
-      <button class="util" id="btnFocus"><b>5</b> Concentrarse · +22 energía</button>
+      <button class="util" id="btnFocus"><b>F</b> Concentrarse · +22 energía</button>
       <button class="util" id="btnIntel"><b>i</b> Analizar rival</button>
       <span class="util-info" id="battleFootInfo">—</span>
     </div>
     <div class="battle-foot">
-      <span>Teclas <b>1-4</b> habilidades · <b>5</b> concentrarse · <b>Esc</b> huir</span>
+      <span>Teclas <b>1-5</b> habilidades · <b>F</b> concentrarse · <b>Esc</b> huir</span>
       <span id="muMini">—</span>
     </div>
   </section>
@@ -206,11 +216,36 @@
     <div class="roster-grid" id="rosterGrid"></div>
   </section>
 
+  <!-- ============ SALA DE JUEGOS ============ -->
+  <section class="screen" id="screen-lobby">
+    <button class="back" data-nav="title">◀ Título</button>
+    <div class="screen-head">
+      <h2>Sala de juegos</h2>
+      <p id="lobbySub">Chat en vivo, salas privadas y duelos entre amigos.</p>
+    </div>
+    <div id="lobbyBody"></div>
+  </section>
+
+  <!-- ============ ADMIN ============ -->
+  <section class="screen" id="screen-admin">
+    <button class="back" data-nav="title">◀ Título</button>
+    <div class="screen-head">
+      <h2>Panel de administración</h2>
+      <p id="adminSub">Perfiles, créditos y contraseñas de este navegador.</p>
+    </div>
+    <div id="adminBody"></div>
+  </section>
+
 </main>
 
 <!-- ============ MODAL ============ -->
 <div class="modal" id="modal" hidden>
   <div class="modal-card" id="modalCard"></div>
+</div>
+
+<!-- ============ PERFIL ============ -->
+<div class="modal" id="profileModal" hidden>
+  <div class="modal-card profile-card" id="profileCard"></div>
 </div>
 
 <!-- ============ DIALOGUE ============ -->
@@ -227,7 +262,6 @@
 
 <!-- ============ TOAST ============ -->
 <div class="toast" id="toast" hidden></div>
-
 <script src="src/core.js"></script>
 <script src="src/data/roster.part1.js"></script>
 <script src="src/data/roster.part2.js"></script>
@@ -235,10 +269,19 @@
 <script src="src/data/roster.part4.js"></script>
 <script src="src/data/roster.part5.js"></script>
 <script src="src/data/roster.part6.js"></script>
+<script src="src/data/roster.extra.js"></script>
+<script src="src/data/roster.powers.js"></script>
 <script src="src/data/story.js"></script>
+<script src="src/data/story.powers.js"></script>
 <script src="src/engine/battle.js"></script>
 <script src="src/audio.js"></script>
+<script src="src/admin.js"></script>
+<script src="src/net.js"></script>
+<script src="src/fx/engine.js"></script>
+<script src="src/ui/portrait.js"></script>
 <script src="src/ui/screens.js"></script>
+<script src="src/ui/lobby.js"></script>
+<script src="src/ui/updater.js"></script>
 <script src="src/ui/battle-ui.js"></script>
 <script src="src/main.js"></script>
 </body>

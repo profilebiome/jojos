@@ -39,6 +39,8 @@
     JOJO.settings.load();
     JOJO.save.load();
     JOJO.ui.init();
+    if (JOJO.lobby) JOJO.lobby.init();
+    if (JOJO.updater) JOJO.updater.init();
     gogogo();
     document.body.classList.add("ready");
     route();
@@ -58,6 +60,8 @@
       case "parte": JOJO.ui.renderChapters(parseInt(val, 10)); return true;
       case "archivo": JOJO.ui.show("roster"); return true;
       case "versus": JOJO.ui.show("versus"); return true;
+      case "sala": JOJO.ui.show("lobby"); return true;
+      case "admin": JOJO.ui.show("admin"); return true;
       case "episodio": JOJO.ui.startChapter(val); return true;
       case "combate": {
         const parts = val.split(":");
