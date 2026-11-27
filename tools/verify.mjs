@@ -30,7 +30,7 @@ if (!chromePath) {
 
 const shotsDir = path.join(ROOT, ".dev/screens");
 fs.mkdirSync(shotsDir, { recursive: true });
-const tmpProfile = path.join(ROOT, ".dev/tmp/chrome-profile-" + PORT);
+const tmpProfile = path.join(ROOT, ".dev/tmp/chrome-profile-" + PORT + "-" + Date.now().toString(36));
 fs.mkdirSync(tmpProfile, { recursive: true });
 
 const errors = [];

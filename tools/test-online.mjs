@@ -160,9 +160,10 @@ async function run() {
   /* el anfitrión juega sus turnos hasta que el duelo termine */
   const deadline = Date.now() + 25000;
   let guard = 0;
+  await host.waitFor((m) => m.t === "room:duel", 4000).catch(() => null);
   while (!host.duel.over && Date.now() < deadline && guard++ < 400) {
     const b = host.duel.battle;
-    if (!b) break;
+    if (!b) { await sleep(20); continue; }
     if (b.pendingSide() === "p") {
       const index = b.aiChoose();
       b.act("p", index);
