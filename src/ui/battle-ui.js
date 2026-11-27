@@ -9,6 +9,14 @@
 
   const sleep = (ms) => new Promise(function (r) { setTimeout(r, ms); });
 
+  /* el alto de la barra cambia con el ancho (nombres que parten línea) y al
+     girar el móvil: se vuelve a medir sin esperar al siguiente turno */
+  window.addEventListener("resize", function () {
+    if (JOJO.ui && JOJO.ui.state && JOJO.ui.state.screen === "battle") {
+      requestAnimationFrame(function () { JOJO.battleUI.measureHud(); });
+    }
+  });
+
   /* El retrato del luchador lo genera ui/portrait.js: SVG paramétrico con
      luz de borde, sombras de mandíbula, pelo por mechones y ropa por parte. */
   function figureMarkup(ch) {
@@ -70,6 +78,7 @@
       $("muMini").textContent = mode;
       $("abilityOwner").textContent = hero.name;
       $("abilityStand").textContent = hero.stand;
+      this.addLog(hero.name + " vs " + foe.name + " — asalto 1", "gold");
       const self0 = this;
       $("btnFocus").onclick = function () { self0.playerAct(-1); };
       $("btnIntel").onclick = function () { JOJO.ui.openCharacter(self0.b.e.ch.id); };
@@ -173,7 +182,7 @@
         return (
           '<button class="abil' + (a.index === 3 ? " ulti" : "") + '" data-ab="' + a.index + '" ' + (dis ? "disabled" : "") + ">" +
             '<span class="ab-cost' + (short ? " short" : "") + '">' + a.cost + " EN</span>" +
-            '<span class="ab-name">' + (a.index + 1) + ". " + esc(a.ability.name) + "</span>" +
+            '<span class="ab-name"><span class="ab-num">' + (a.index + 1) + ".</span> " + esc(a.ability.name) + "</span>" +
             '<span class="ab-desc">' + esc(a.ability.desc) + "</span>" +
             (a.ability.quote ? '<span class="ab-cry">«' + esc(a.ability.quote) + "»</span>" : "") +
             (a.cd > 0 ? '<span class="ab-cd">CD ' + a.cd + "T</span>" : "") +
@@ -195,6 +204,16 @@
       if (focus) focus.disabled = !canAct;
       const intel = $("btnIntel");
       if (intel) intel.disabled = false;
+      requestAnimationFrame(function () { self.measureHud(); });
+    },
+
+    /* La barra de poderes es fija abajo: se mide su alto para reservar el
+       hueco y que la arena y el registro nunca queden detrás de ella. */
+    measureHud: function () {
+      const co = document.querySelector(".battle-controls");
+      if (!co) return;
+      const h = Math.ceil(co.getBoundingClientRect().height);
+      if (h > 0) document.documentElement.style.setProperty("--hud-h", h + "px");
     },
 
     addLog: function (text, cls) {

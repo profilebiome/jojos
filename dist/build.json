@@ -1,11 +1,11 @@
 {
-  "builtAt": "2026-11-27T16:05:40.009Z",
+  "builtAt": "2026-11-27T19:06:15.719Z",
   "version": "1.0.0",
   "files": {
     "css": 1,
     "js": 23
   },
-  "bytes": 655930,
-  "sha256": "6bb58e0f00d3e37d",
+  "bytes": 663615,
+  "sha256": "4b348ae56cafad63",
   "warnings": []
 }

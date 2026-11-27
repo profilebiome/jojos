@@ -28,6 +28,9 @@
       name = "title";
     }
     ui.state.screen = name;
+    /* el combate se pinta a pantalla completa en móvil: el CSS necesita
+       saberlo para fijar el alto visible y dejar la barra de poderes abajo */
+    document.body.classList.toggle("in-battle", name === "battle");
     document.querySelectorAll(".screen").forEach(function (s) {
       s.classList.toggle("active", s.id === "screen-" + name);
     });

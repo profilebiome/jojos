@@ -997,6 +997,7 @@
       if (!cache[key]) {
         cache[key] =
           '<svg class="fig pixel-fig" viewBox="0 0 ' + (W * U) + " " + (H * U) + '" ' +
+            'preserveAspectRatio="xMidYMax meet" ' +
             'role="img" aria-label="' + esc(ch.name) + '" shape-rendering="crispEdges">' +
             '<g transform="scale(' + U + ')">' + build(ch) + "</g>" +
           "</svg>";
