@@ -82,11 +82,18 @@
       const fp = await this.fingerprint();
       if (!fp) return;
       if (!this.current) { this.current = fp; return; }
+      const prev = this.current;
       this.latest = fp;
-      if (fp.id !== this.current.id && !this.shown) {
-        if (this.dismissed === fp.id) return;
-        this.show();
+      if (fp.id === prev.id) return;
+      /* si cambió la fuente de la huella (API → version.json → cabeceras),
+         no es una actualización: reajustamos la referencia sin molestar. */
+      if (fp.id.split(":")[0] !== prev.id.split(":")[0]) {
+        this.current = fp;
+        return;
       }
+      if (this.shown) return;
+      if (this.dismissed === fp.id) return;
+      this.show();
     },
 
     show: function () {
