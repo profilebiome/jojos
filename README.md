@@ -226,6 +226,50 @@ en el formulario qué origen falta cuando Google devuelve el error.
 
 ---
 
+## Chat: dos modos que conviven
+
+El juego trae **dos transportes de chat** y elige solo:
+
+| Modo | Cuándo se usa | Qué permite |
+|---|---|---|
+| **Servidor propio** (`serve.mjs`) | cuando hay backend (tu PC o un hosting Node) | cuentas, créditos, tokens, salas con código, chat global y de sala, duelos en vivo |
+| **Relay público** (`src/net/relay.js`) | cuando la web es estática (GitHub Pages) | chat en vivo sin instalar nada: canal general + canales por código de sala, con lista de conectados |
+
+El relay es MQTT 3.1.1 escrito a mano sobre un WebSocket, apuntando al broker público
+y gratuito `broker.hivemq.com` (con `broker.emqx.io` y `test.mosquitto.org` como
+respaldo). **No requiere cuenta, ni clave, ni servidor**: funciona en la web publicada
+tal cual. Los mensajes de cada canal viajan por el tema
+`jojosprofilebio/v1/<canal>`; el canal `general` es la plaza y cualquier código de
+sala abre un canal privado improvisado.
+
+> Es un broker público: no hay contraseñas ni datos privados, y cualquiera que conozca
+> el nombre del canal podría leerlo. Para un chat con cuentas y salas reales, usa el
+> servidor propio (abajo).
+
+### Desplegar el servidor del chat (gratis, 5 minutos)
+
+El repo ya trae todo listo para desplegarlo sin tocar código:
+
+- **Render** → `render.yaml` (Blueprints, plan gratuito, con disco para `data/`)
+- **Railway** → `railway.json`
+- **Docker / VPS** → `Dockerfile` (`docker build -t jojos . && docker run -p 8080:8080 -v jojos-data:/data jojos`)
+
+Pasos con Render:
+
+1. Entra en [render.com](https://render.com) con GitHub → **New → Blueprint** → elige el repo.
+2. Espera a que termine; te dará una URL tipo `https://jojos-chat.onrender.com`.
+3. Abre el juego publicado (o local) → *Sala de juegos* → en **Conectar servidor** pega esa URL.
+4. Ya tienes chat con cuentas, créditos, tokens y **salas de duelo** desde cualquier sitio.
+5. Opcional: en Render → *Settings → Custom Domain* añade `chat.profilebio.me` y crea el
+   `CNAME` en tu DNS.
+
+Variables útiles del servidor: `PORT`, `HOST` (`0.0.0.0` para red local), `DATA_DIR`
+(carpeta de `accounts.json`) y `GOOGLE_CLIENT_ID`.
+
+```bash
+npm run test:relay   # prueba el chat sin servidor contra el broker público
+```
+
 ## Despliegue y actualizaciones
 
 Repositorio: **https://github.com/profilebiome/jojos**

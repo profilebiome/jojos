@@ -1,0 +1,23 @@
+# Despliegue del servidor del juego en Render (plan gratuito).
+# 1) Sube el repo a GitHub.  2) Render → New → Blueprint → elige este repo.
+# 3) Cuando esté vivo, copia su URL (https://jojos-chat.onrender.com) y pégala
+#    en la web del juego: Sala de juegos → "Conectar" servidor.
+services:
+  - type: web
+    name: jojos-chat
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev || true
+    startCommand: node serve.mjs $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: jojos-data
+      mountPath: /var/data
+      sizeGB: 1

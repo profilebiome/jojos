@@ -11,6 +11,7 @@
     "build": "node tools/compile.mjs",
     "verify": "node tools/verify.mjs",
     "test:online": "node tools/test-online.mjs",
+    "test:relay": "node tools/test-relay.mjs",
     "release": "node tools/audit.mjs && node tools/compile.mjs && node tools/verify.mjs"
   },
   "keywords": ["jojo", "stand", "game", "turn-based", "rpg"],
