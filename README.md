@@ -226,6 +226,47 @@ en el formulario qué origen falta cuando Google devuelve el error.
 
 ---
 
+## Despliegue y actualizaciones
+
+Repositorio: **https://github.com/profilebiome/jojos**
+Sitio del juego: **https://jojos.profilebio.me**
+
+### Publicar
+
+El repo trae un workflow (`.github/workflows/deploy.yml`) que en cada push a `main`
+**audita, compila y publica** el juego en GitHub Pages. Para activarlo una sola vez:
+
+1. *Settings → Pages → Source*: **GitHub Actions**.
+2. *Settings → Pages → Custom domain*: `jojos.profilebio.me` (el repo ya lleva `CNAME`).
+3. En el DNS del dominio, apunta `jojos` a GitHub Pages (`A` a las IPs de Pages o
+   `CNAME` a `profilebiome.github.io`).
+
+Si prefieres tu propio servidor, basta con servir `index.html`, `styles/`, `src/`, `dist/`,
+`version.json` y ejecutar `npm run build` en cada despliegue (o `node serve.mjs`).
+
+### La pantalla de «hay una actualización»
+
+`src/ui/updater.js` compara la huella del juego cargado con la publicada y, si cambia,
+muestra una pantalla con **Actualizar ahora** / **Seguir con esta versión**.
+
+- Comprueba al volver a la pestaña, al recuperar el foco y cada 45 s.
+- Fuentes de la huella, en este orden:
+  1. `GET /api/version` → el servidor Node calcula un hash de `index.html`, `styles/` y `src/`
+     (cambia con cualquier edición, incluso un `git pull`, sin recompilar).
+  2. `GET /version.json` → lo escribe `npm run build` en la raíz; es la señal para hosting
+     estático (Pages, Netlify, Cloudflare…).
+  3. `ETag` / `Last-Modified` del propio documento: red de seguridad para cualquier hosting.
+- Así, editas en GitHub → el workflow reconstruye y publica → las pestañas abiertas ofrecen
+  recargar con la versión nueva en menos de un minuto.
+
+### Google en producción
+
+Añade también el dominio real a *Orígenes de JavaScript autorizados* del cliente OAuth:
+
+```
+https://jojos.profilebio.me
+```
+
 ## Auditoría y verificación
 
 ```bash
