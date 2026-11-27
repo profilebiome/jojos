@@ -47,7 +47,9 @@ const proc = spawn(chromePath, [
   });
   const send = (method, params) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params: params || {} })); });
   await send("Page.enable");
-  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: width < 600 });
+  const mobileArg = process.argv[8];
+  const mobile = mobileArg === undefined ? width < 600 : mobileArg === "1";
+  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile });
   await send("Page.navigate", { url });
   await sleep(2200);
   const script = process.argv[6];
