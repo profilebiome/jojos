@@ -766,7 +766,10 @@ function json(res, status, body) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff"
+    "X-Content-Type-Options": "nosniff",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
   });
   res.end(data);
 }
@@ -835,6 +838,17 @@ function sourceStamp() {
 }
 
 async function handleApi(req, res, pathname) {
+  /* preflight CORS: permite que la web estática use este servidor */
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Max-Age": "86400"
+    });
+    res.end();
+    return true;
+  }
   if (pathname === "/api/health") {
     json(res, 200, { ok: true, online: onlineByAccount().length, rooms: rooms.size, accounts: store.accounts.length });
     return true;

@@ -1303,7 +1303,16 @@ body{
 .rc-log{overflow-y:auto; max-height:132px; padding:0 8px; display:flex; flex-direction:column; gap:1px; scrollbar-width:thin}
 .room-chat .chat-form{border-top:0; padding:8px 12px 12px; background:none}
 
+.la-connect{
+  display:flex; flex-direction:column; gap:8px; border:1px solid var(--line); border-radius:var(--radius);
+  padding:12px 12px 14px; background:rgba(255,255,255,.022); margin-top:2px;
+}
+.la-connect-head{font-size:9.5px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--paper-2)}
+.la-form{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.la-form .search{flex:1 1 200px; min-width:0}
+
 /* ---------- pantalla de actualización ---------- */
+html.update-lock{overflow:hidden}
 .update-screen{
   position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:20px;
   background:rgba(4,4,7,.82); backdrop-filter:blur(14px) saturate(120%);
@@ -1327,7 +1336,8 @@ body{
 }
 .update-card p{margin:0; color:var(--muted); font-size:13px; line-height:1.6}
 .update-actions{display:flex; flex-direction:column; gap:8px; margin-top:4px}
-.update-actions .btn-sm{align-self:center; margin-top:2px}
+.update-actions .menu-btn{cursor:pointer}
+.update-card .update-note{font-size:11px; color:#8b857c}
 .update-meta{
   font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:#8b857c;
   border-top:1px solid var(--line); padding-top:10px; font-variant-numeric:tabular-nums;
@@ -1504,6 +1514,10 @@ body{
 [hidden]{display:none !important}
 .center{text-align:center}
 .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+
+/* escape de emergencia del aviso de actualización */
+.update-escape{border-top:1px solid var(--line); padding-top:10px; display:flex; flex-direction:column; gap:8px; align-items:flex-start}
+.update-escape .btn-sm{align-self:flex-start}
 
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b0b10'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23e0218a' font-family='Impact'%3EJ%3C/text%3E%3C/svg%3E" />
@@ -7243,6 +7257,7 @@ JOJO.rebuildChapters();
   const JOJO = global.JOJO;
 
   const TOKEN_KEY = "jojo.standBattle.token.v1";
+  const BACKEND_KEY = "jojo.standBattle.backend.v1";
   const RECONNECT_MIN = 1200;
   const RECONNECT_MAX = 12000;
 
@@ -7296,9 +7311,58 @@ JOJO.rebuildChapters();
     },
 
     /* ------------------------------- utilidades ------------------------------- */
+    /* Dirección del servidor del juego. Permite que la web publicada como sitio
+       estático (GitHub Pages) use un backend Node en otra dirección: se puede
+       fijar con window.JOJO_API_BASE o desde la propia interfaz. */
     origin: function () {
+      if (global.JOJO_API_BASE) return String(global.JOJO_API_BASE).replace(/\/+$/, "");
+      const saved = storage().getItem(BACKEND_KEY);
+      if (saved) return String(saved).replace(/\/+$/, "");
       if (global.location && /^https?:$/.test(global.location.protocol)) return global.location.origin;
       return null;
+    },
+
+    setBackend: function (url) {
+      const clean = String(url || "").trim().replace(/\/+$/, "");
+      if (!/^https?:\/\/[^\s]+$/i.test(clean)) return { ok: false, error: "Escribe una dirección http(s) válida." };
+      storage().setItem(BACKEND_KEY, clean);
+      this.disconnect();
+      this.state.token = null;
+      this.state.account = null;
+      this.state.mode = "offline";
+      this.loadConfig();
+      if (this.state.token) this.connect();
+      this.emit("status", this.state);
+      return { ok: true, url: clean };
+    },
+
+    backendUrl: function () {
+      return this.origin();
+    },
+
+    clearBackend: function () {
+      storage().removeItem(BACKEND_KEY);
+      this.disconnect();
+      this.state.token = null;
+      this.state.account = null;
+      this.emit("status", this.state);
+    },
+
+    /* Comprueba que una dirección responde como servidor del juego. */
+    probeBackend: async function (url) {
+      const base = String(url || "").trim().replace(/\/+$/, "");
+      if (!/^https?:\/\/[^\s]+$/i.test(base)) return { ok: false, error: "Dirección no válida." };
+      try {
+        const ctrl = new global.AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 8000);
+        const res = await fetch(base + "/api/health", { signal: ctrl.signal, cache: "no-store" });
+        clearTimeout(timer);
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || data.ok !== true) return { ok: false, error: "Esa dirección no parece el servidor del juego." };
+        return { ok: true, online: data.online || 0, rooms: data.rooms || 0, accounts: data.accounts || 0 };
+      } catch (e) {
+        return { ok: false, error: "No se pudo conectar con esa dirección (¿está encendida y con CORS?)." };
+      }
     },
 
     available: function () {
@@ -7334,10 +7398,12 @@ JOJO.rebuildChapters();
       }
       let data = null;
       try { data = await res.json(); } catch (e) { data = null; }
-      if (!res.ok || !data || data.ok === false) {
-        const e = new Error((data && data.error) || "El servidor respondió " + res.status);
-        /* 404/5xx = el backend no está (hosting estático), no un error del formulario */
-        if (res.status === 404 || res.status >= 500) e.offline = true;
+      const isApi = !!data && typeof data === "object";
+      if (!res.ok || !isApi || data.ok === false) {
+        const e = new Error((isApi && data.error) || "El servidor respondió " + res.status);
+        /* sin JSON = no hay API (hosting estático: 404/405/HTML); 5xx = caído */
+        if (!isApi) e.offline = true;
+        else if (res.status === 405 || res.status === 501 || res.status >= 500) e.offline = true;
         throw e;
       }
       return data;
@@ -10470,9 +10536,17 @@ JOJO.rebuildChapters();
             '<div class="la-credits"><b>' + (a.role === "admin" ? "∞" : (a.credits || 0)) +
               "</b><span>créditos</span></div>" +
             '<p class="la-note">Tu cuenta queda guardada aquí: puedes cerrar el juego y volver cuando quieras sin perder créditos ni progreso.</p>' +
-            '<p class="la-note la-warn">El chat en vivo y las salas de duelo necesitan el servidor del juego (por ejemplo <code>npm start</code>). En cuanto lo haya, entra con este mismo nombre y contraseña y tu cuenta pasará a estar en línea.</p>' +
+            '<div class="la-connect">' +
+              '<div class="la-connect-head">Chat en vivo y salas de duelo</div>' +
+              '<p class="la-note">Necesitan el servidor del juego. Si ya tienes uno encendido (por ejemplo <code>npm start</code> en tu PC o un servidor Node en internet), pega su dirección y conéctate:</p>' +
+              '<form class="la-form" data-backend>' +
+                '<input class="search" name="url" placeholder="https://mi-servidor:4173" value="' + esc(st.backendHint || "") + '">' +
+                '<button class="btn-sm primary" type="submit">Conectar</button>' +
+              '</form>' +
+              '<div class="p-msg" data-backend-msg></div>' +
+            "</div>" +
             '<div class="la-actions">' +
-              '<button class="btn-sm primary" data-la="title">Ir a jugar</button>' +
+              '<button class="btn-sm" data-la="title">Ir a jugar</button>' +
               '<button class="btn-sm" data-la="logout">Cerrar sesión</button>' +
             "</div>" +
           "</div>" +
@@ -10494,6 +10568,31 @@ JOJO.rebuildChapters();
             this.paintAll();
           }
         });
+      });
+      const form = host.querySelector("form[data-backend]");
+      if (!form) return;
+      const msg = host.querySelector("[data-backend-msg]");
+      const say = (text, bad) => {
+        if (!msg) return;
+        msg.textContent = text;
+        msg.className = "p-msg " + (bad ? "bad" : "ok");
+      };
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const url = form.elements.url.value.trim();
+        if (!url) return;
+        say("Comprobando el servidor…");
+        const probe = await net().probeBackend(url);
+        if (!probe.ok) { say(probe.error, true); return; }
+        net().setBackend(url);
+        say("Servidor encontrado (" + probe.online + " en línea, " + probe.rooms + " salas). Entra con tu nombre y contraseña para jugar en línea.");
+        JOJO.sfx && JOJO.sfx.confirm();
+        setTimeout(() => {
+          net().logout();
+          this.built = false;
+          this.tab = "login";
+          this.paintAll();
+        }, 900);
       });
     },
     viewLobby: function () {
@@ -11189,15 +11288,16 @@ JOJO.rebuildChapters();
 (function (global) {
   "use strict";
   const JOJO = global.JOJO;
-  const POLL_MS = 45000;
+  const POLL_MS = 20000;
   const MIN_GAP_MS = 8000;
+  const RELOAD_KEY = "jojo.update.tries.v1";
 
   const upd = JOJO.updater = {
     current: null,
     latest: null,
-    dismissed: null,
     shown: false,
     timer: 0,
+    insist: 0,
     lastCheck: 0,
 
     /* Huella del estado publicado:
@@ -11250,10 +11350,10 @@ JOJO.rebuildChapters();
     startPolling: function () {
       const self = this;
       if (this.timer) return;
-      this.timer = setInterval(function () { self.check(); }, POLL_MS);
+      this.timer = setInterval(function () { self.check(true); }, POLL_MS);
       global.addEventListener("focus", function () { self.check(); });
       document.addEventListener("visibilitychange", function () {
-        if (document.visibilityState === "visible") self.check();
+        if (document.visibilityState === "visible") self.check(true);
       });
     },
 
@@ -11266,22 +11366,55 @@ JOJO.rebuildChapters();
       if (!this.current) { this.current = fp; return; }
       const prev = this.current;
       this.latest = fp;
-      if (fp.id === prev.id) return;
+      if (fp.id === prev.id) {
+        /* si ya no hay nada nuevo, el aviso desaparece por sí solo */
+        if (this.shown) this.hide();
+        this.resetReloadTries();
+        return;
+      }
       /* si cambió la fuente de la huella (API → version.json → cabeceras),
          no es una actualización: reajustamos la referencia sin molestar. */
       if (fp.id.split(":")[0] !== prev.id.split(":")[0]) {
         this.current = fp;
         return;
       }
-      if (this.shown) return;
-      if (this.dismissed === fp.id) return;
       this.show();
     },
 
+    /* Recarga saltándose la caché del navegador: si el hosting sirve el HTML
+       viejo, el aviso vuelve a salir en lugar de dar la actualización por hecha. */
+    hardReload: function () {
+      try {
+        const n = (Number(global.sessionStorage.getItem(RELOAD_KEY)) || 0) + 1;
+        global.sessionStorage.setItem(RELOAD_KEY, String(n));
+      } catch (e) { /* sin sessionStorage */ }
+      const base = global.location.pathname || "/";
+      const url = base + "?v=" + Date.now() + (global.location.hash || "");
+      global.location.replace(url);
+    },
+
+    reloadTries: function () {
+      try { return Number(global.sessionStorage.getItem(RELOAD_KEY)) || 0; }
+      catch (e) { return 0; }
+    },
+
+    resetReloadTries: function () {
+      try { global.sessionStorage.removeItem(RELOAD_KEY); } catch (e) { /* nada */ }
+    },
+
+    /* Escape de emergencia: si el despliegue nunca llega, no dejamos al jugador
+       fuera del juego para siempre. */
+    forceDismiss: function () {
+      this.showEscape = false;
+      this.current = this.latest;
+      this.resetReloadTries();
+      this.hide();
+    },
+
     show: function () {
-      if (this.shown) return;
       const self = this;
       this.shown = true;
+      document.documentElement.classList.add("update-lock");
       let el = document.getElementById("updateOverlay");
       if (!el) {
         el = document.createElement("div");
@@ -11291,24 +11424,36 @@ JOJO.rebuildChapters();
         el.setAttribute("aria-modal", "true");
         el.innerHTML =
           '<div class="update-card">' +
-            '<span class="update-stamp">Nueva versión</span>' +
-            "<h2>El juego tiene una actualización</h2>" +
-            "<p>Hay cambios publicados desde que abriste esta pestaña. Recarga para jugar la última versión.</p>" +
+            '<span class="update-stamp">Actualización obligatoria</span>' +
+            "<h2>Actualiza para seguir jugando</h2>" +
+            "<p>Hay una versión nueva publicada. El juego se actualiza solo cuando recargas: se cierran las partidas que estén a medias, así que hazlo ahora.</p>" +
             '<div class="update-actions">' +
               '<button class="menu-btn primary" id="updateNow"><span class="k">↻</span>' +
                 '<span class="lbl">Actualizar ahora<em>Recarga con la versión nueva</em></span></button>' +
-              '<button class="btn-sm" id="updateLater">Seguir con esta versión</button>' +
             "</div>" +
             '<div class="update-meta" id="updateMeta"></div>' +
+            '<div class="update-escape" id="updateEscape" hidden>' +
+              '<p class="update-note">Si ya has recargado varias veces y el aviso sigue saliendo, el despliegue aún no ha terminado.</p>' +
+              '<button class="btn-sm" id="updateSkip" type="button">Jugar con la versión que tengo</button>' +
+            "</div>" +
           "</div>";
         document.body.appendChild(el);
         document.getElementById("updateNow").addEventListener("click", function () {
-          global.location.reload();
+          self.hardReload();
         });
-        document.getElementById("updateLater").addEventListener("click", function () {
-          self.dismissed = self.latest ? self.latest.id : null;
-          self.hide();
+        document.getElementById("updateSkip").addEventListener("click", function () {
+          self.forceDismiss();
         });
+        /* el aviso no se puede cerrar: si algo lo quita, vuelve */
+        const guard = new global.MutationObserver(function () {
+          if (!document.getElementById("updateOverlay")) {
+            global.setTimeout(function () { if (self.shown) self.show(); }, 400);
+          }
+        });
+        guard.observe(document.body, { childList: true });
+        global.addEventListener("keydown", function (ev) {
+          if (self.shown && ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); }
+        }, true);
       } else {
         el.hidden = false;
       }
@@ -11317,13 +11462,28 @@ JOJO.rebuildChapters();
         meta.textContent = "Versión cargada: " + (this.current && this.current.build) +
           " · Disponible: " + this.latest.build;
       }
+      const escape = document.getElementById("updateEscape");
+      if (escape) escape.hidden = this.reloadTries() < 3;
       el.hidden = false;
       if (JOJO.sfx && JOJO.sfx.confirm) JOJO.sfx.confirm();
+      this.insist = 0;
+      /* mientras el aviso esté abierto, insistimos cada 12 s por si la pestaña
+         vuelve de segundo plano o el hosting tarda en propagar el despliegue */
+      if (this._insistTimer) global.clearInterval(this._insistTimer);
+      this._insistTimer = global.setInterval(function () {
+        if (!self.shown) { global.clearInterval(self._insistTimer); return; }
+        self.insist++;
+        self.check(true);
+        const el2 = document.getElementById("updateOverlay");
+        if (!el2) self.show(); else el2.hidden = false;
+      }, 12000);
     },
 
     hide: function () {
       const el = document.getElementById("updateOverlay");
-      if (el) el.hidden = true;
+      if (el) el.remove();
+      document.documentElement.classList.remove("update-lock");
+      if (this._insistTimer) { global.clearInterval(this._insistTimer); this._insistTimer = 0; }
       this.shown = false;
     }
   };

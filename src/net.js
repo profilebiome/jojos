@@ -7,6 +7,7 @@
   const JOJO = global.JOJO;
 
   const TOKEN_KEY = "jojo.standBattle.token.v1";
+  const BACKEND_KEY = "jojo.standBattle.backend.v1";
   const RECONNECT_MIN = 1200;
   const RECONNECT_MAX = 12000;
 
@@ -60,9 +61,58 @@
     },
 
     /* ------------------------------- utilidades ------------------------------- */
+    /* Dirección del servidor del juego. Permite que la web publicada como sitio
+       estático (GitHub Pages) use un backend Node en otra dirección: se puede
+       fijar con window.JOJO_API_BASE o desde la propia interfaz. */
     origin: function () {
+      if (global.JOJO_API_BASE) return String(global.JOJO_API_BASE).replace(/\/+$/, "");
+      const saved = storage().getItem(BACKEND_KEY);
+      if (saved) return String(saved).replace(/\/+$/, "");
       if (global.location && /^https?:$/.test(global.location.protocol)) return global.location.origin;
       return null;
+    },
+
+    setBackend: function (url) {
+      const clean = String(url || "").trim().replace(/\/+$/, "");
+      if (!/^https?:\/\/[^\s]+$/i.test(clean)) return { ok: false, error: "Escribe una dirección http(s) válida." };
+      storage().setItem(BACKEND_KEY, clean);
+      this.disconnect();
+      this.state.token = null;
+      this.state.account = null;
+      this.state.mode = "offline";
+      this.loadConfig();
+      if (this.state.token) this.connect();
+      this.emit("status", this.state);
+      return { ok: true, url: clean };
+    },
+
+    backendUrl: function () {
+      return this.origin();
+    },
+
+    clearBackend: function () {
+      storage().removeItem(BACKEND_KEY);
+      this.disconnect();
+      this.state.token = null;
+      this.state.account = null;
+      this.emit("status", this.state);
+    },
+
+    /* Comprueba que una dirección responde como servidor del juego. */
+    probeBackend: async function (url) {
+      const base = String(url || "").trim().replace(/\/+$/, "");
+      if (!/^https?:\/\/[^\s]+$/i.test(base)) return { ok: false, error: "Dirección no válida." };
+      try {
+        const ctrl = new global.AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 8000);
+        const res = await fetch(base + "/api/health", { signal: ctrl.signal, cache: "no-store" });
+        clearTimeout(timer);
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || data.ok !== true) return { ok: false, error: "Esa dirección no parece el servidor del juego." };
+        return { ok: true, online: data.online || 0, rooms: data.rooms || 0, accounts: data.accounts || 0 };
+      } catch (e) {
+        return { ok: false, error: "No se pudo conectar con esa dirección (¿está encendida y con CORS?)." };
+      }
     },
 
     available: function () {
@@ -98,10 +148,12 @@
       }
       let data = null;
       try { data = await res.json(); } catch (e) { data = null; }
-      if (!res.ok || !data || data.ok === false) {
-        const e = new Error((data && data.error) || "El servidor respondió " + res.status);
-        /* 404/5xx = el backend no está (hosting estático), no un error del formulario */
-        if (res.status === 404 || res.status >= 500) e.offline = true;
+      const isApi = !!data && typeof data === "object";
+      if (!res.ok || !isApi || data.ok === false) {
+        const e = new Error((isApi && data.error) || "El servidor respondió " + res.status);
+        /* sin JSON = no hay API (hosting estático: 404/405/HTML); 5xx = caído */
+        if (!isApi) e.offline = true;
+        else if (res.status === 405 || res.status === 501 || res.status >= 500) e.offline = true;
         throw e;
       }
       return data;

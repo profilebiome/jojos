@@ -333,9 +333,17 @@
             '<div class="la-credits"><b>' + (a.role === "admin" ? "∞" : (a.credits || 0)) +
               "</b><span>créditos</span></div>" +
             '<p class="la-note">Tu cuenta queda guardada aquí: puedes cerrar el juego y volver cuando quieras sin perder créditos ni progreso.</p>' +
-            '<p class="la-note la-warn">El chat en vivo y las salas de duelo necesitan el servidor del juego (por ejemplo <code>npm start</code>). En cuanto lo haya, entra con este mismo nombre y contraseña y tu cuenta pasará a estar en línea.</p>' +
+            '<div class="la-connect">' +
+              '<div class="la-connect-head">Chat en vivo y salas de duelo</div>' +
+              '<p class="la-note">Necesitan el servidor del juego. Si ya tienes uno encendido (por ejemplo <code>npm start</code> en tu PC o un servidor Node en internet), pega su dirección y conéctate:</p>' +
+              '<form class="la-form" data-backend>' +
+                '<input class="search" name="url" placeholder="https://mi-servidor:4173" value="' + esc(st.backendHint || "") + '">' +
+                '<button class="btn-sm primary" type="submit">Conectar</button>' +
+              '</form>' +
+              '<div class="p-msg" data-backend-msg></div>' +
+            "</div>" +
             '<div class="la-actions">' +
-              '<button class="btn-sm primary" data-la="title">Ir a jugar</button>' +
+              '<button class="btn-sm" data-la="title">Ir a jugar</button>' +
               '<button class="btn-sm" data-la="logout">Cerrar sesión</button>' +
             "</div>" +
           "</div>" +
@@ -357,6 +365,31 @@
             this.paintAll();
           }
         });
+      });
+      const form = host.querySelector("form[data-backend]");
+      if (!form) return;
+      const msg = host.querySelector("[data-backend-msg]");
+      const say = (text, bad) => {
+        if (!msg) return;
+        msg.textContent = text;
+        msg.className = "p-msg " + (bad ? "bad" : "ok");
+      };
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const url = form.elements.url.value.trim();
+        if (!url) return;
+        say("Comprobando el servidor…");
+        const probe = await net().probeBackend(url);
+        if (!probe.ok) { say(probe.error, true); return; }
+        net().setBackend(url);
+        say("Servidor encontrado (" + probe.online + " en línea, " + probe.rooms + " salas). Entra con tu nombre y contraseña para jugar en línea.");
+        JOJO.sfx && JOJO.sfx.confirm();
+        setTimeout(() => {
+          net().logout();
+          this.built = false;
+          this.tab = "login";
+          this.paintAll();
+        }, 900);
       });
     },
     viewLobby: function () {

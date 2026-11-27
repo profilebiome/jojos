@@ -7,15 +7,16 @@
 (function (global) {
   "use strict";
   const JOJO = global.JOJO;
-  const POLL_MS = 45000;
+  const POLL_MS = 20000;
   const MIN_GAP_MS = 8000;
+  const RELOAD_KEY = "jojo.update.tries.v1";
 
   const upd = JOJO.updater = {
     current: null,
     latest: null,
-    dismissed: null,
     shown: false,
     timer: 0,
+    insist: 0,
     lastCheck: 0,
 
     /* Huella del estado publicado:
@@ -68,10 +69,10 @@
     startPolling: function () {
       const self = this;
       if (this.timer) return;
-      this.timer = setInterval(function () { self.check(); }, POLL_MS);
+      this.timer = setInterval(function () { self.check(true); }, POLL_MS);
       global.addEventListener("focus", function () { self.check(); });
       document.addEventListener("visibilitychange", function () {
-        if (document.visibilityState === "visible") self.check();
+        if (document.visibilityState === "visible") self.check(true);
       });
     },
 
@@ -84,22 +85,55 @@
       if (!this.current) { this.current = fp; return; }
       const prev = this.current;
       this.latest = fp;
-      if (fp.id === prev.id) return;
+      if (fp.id === prev.id) {
+        /* si ya no hay nada nuevo, el aviso desaparece por sí solo */
+        if (this.shown) this.hide();
+        this.resetReloadTries();
+        return;
+      }
       /* si cambió la fuente de la huella (API → version.json → cabeceras),
          no es una actualización: reajustamos la referencia sin molestar. */
       if (fp.id.split(":")[0] !== prev.id.split(":")[0]) {
         this.current = fp;
         return;
       }
-      if (this.shown) return;
-      if (this.dismissed === fp.id) return;
       this.show();
     },
 
+    /* Recarga saltándose la caché del navegador: si el hosting sirve el HTML
+       viejo, el aviso vuelve a salir en lugar de dar la actualización por hecha. */
+    hardReload: function () {
+      try {
+        const n = (Number(global.sessionStorage.getItem(RELOAD_KEY)) || 0) + 1;
+        global.sessionStorage.setItem(RELOAD_KEY, String(n));
+      } catch (e) { /* sin sessionStorage */ }
+      const base = global.location.pathname || "/";
+      const url = base + "?v=" + Date.now() + (global.location.hash || "");
+      global.location.replace(url);
+    },
+
+    reloadTries: function () {
+      try { return Number(global.sessionStorage.getItem(RELOAD_KEY)) || 0; }
+      catch (e) { return 0; }
+    },
+
+    resetReloadTries: function () {
+      try { global.sessionStorage.removeItem(RELOAD_KEY); } catch (e) { /* nada */ }
+    },
+
+    /* Escape de emergencia: si el despliegue nunca llega, no dejamos al jugador
+       fuera del juego para siempre. */
+    forceDismiss: function () {
+      this.showEscape = false;
+      this.current = this.latest;
+      this.resetReloadTries();
+      this.hide();
+    },
+
     show: function () {
-      if (this.shown) return;
       const self = this;
       this.shown = true;
+      document.documentElement.classList.add("update-lock");
       let el = document.getElementById("updateOverlay");
       if (!el) {
         el = document.createElement("div");
@@ -109,24 +143,36 @@
         el.setAttribute("aria-modal", "true");
         el.innerHTML =
           '<div class="update-card">' +
-            '<span class="update-stamp">Nueva versión</span>' +
-            "<h2>El juego tiene una actualización</h2>" +
-            "<p>Hay cambios publicados desde que abriste esta pestaña. Recarga para jugar la última versión.</p>" +
+            '<span class="update-stamp">Actualización obligatoria</span>' +
+            "<h2>Actualiza para seguir jugando</h2>" +
+            "<p>Hay una versión nueva publicada. El juego se actualiza solo cuando recargas: se cierran las partidas que estén a medias, así que hazlo ahora.</p>" +
             '<div class="update-actions">' +
               '<button class="menu-btn primary" id="updateNow"><span class="k">↻</span>' +
                 '<span class="lbl">Actualizar ahora<em>Recarga con la versión nueva</em></span></button>' +
-              '<button class="btn-sm" id="updateLater">Seguir con esta versión</button>' +
             "</div>" +
             '<div class="update-meta" id="updateMeta"></div>' +
+            '<div class="update-escape" id="updateEscape" hidden>' +
+              '<p class="update-note">Si ya has recargado varias veces y el aviso sigue saliendo, el despliegue aún no ha terminado.</p>' +
+              '<button class="btn-sm" id="updateSkip" type="button">Jugar con la versión que tengo</button>' +
+            "</div>" +
           "</div>";
         document.body.appendChild(el);
         document.getElementById("updateNow").addEventListener("click", function () {
-          global.location.reload();
+          self.hardReload();
         });
-        document.getElementById("updateLater").addEventListener("click", function () {
-          self.dismissed = self.latest ? self.latest.id : null;
-          self.hide();
+        document.getElementById("updateSkip").addEventListener("click", function () {
+          self.forceDismiss();
         });
+        /* el aviso no se puede cerrar: si algo lo quita, vuelve */
+        const guard = new global.MutationObserver(function () {
+          if (!document.getElementById("updateOverlay")) {
+            global.setTimeout(function () { if (self.shown) self.show(); }, 400);
+          }
+        });
+        guard.observe(document.body, { childList: true });
+        global.addEventListener("keydown", function (ev) {
+          if (self.shown && ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); }
+        }, true);
       } else {
         el.hidden = false;
       }
@@ -135,13 +181,28 @@
         meta.textContent = "Versión cargada: " + (this.current && this.current.build) +
           " · Disponible: " + this.latest.build;
       }
+      const escape = document.getElementById("updateEscape");
+      if (escape) escape.hidden = this.reloadTries() < 3;
       el.hidden = false;
       if (JOJO.sfx && JOJO.sfx.confirm) JOJO.sfx.confirm();
+      this.insist = 0;
+      /* mientras el aviso esté abierto, insistimos cada 12 s por si la pestaña
+         vuelve de segundo plano o el hosting tarda en propagar el despliegue */
+      if (this._insistTimer) global.clearInterval(this._insistTimer);
+      this._insistTimer = global.setInterval(function () {
+        if (!self.shown) { global.clearInterval(self._insistTimer); return; }
+        self.insist++;
+        self.check(true);
+        const el2 = document.getElementById("updateOverlay");
+        if (!el2) self.show(); else el2.hidden = false;
+      }, 12000);
     },
 
     hide: function () {
       const el = document.getElementById("updateOverlay");
-      if (el) el.hidden = true;
+      if (el) el.remove();
+      document.documentElement.classList.remove("update-lock");
+      if (this._insistTimer) { global.clearInterval(this._insistTimer); this._insistTimer = 0; }
       this.shown = false;
     }
   };
