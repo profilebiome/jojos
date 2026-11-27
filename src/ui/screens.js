@@ -31,6 +31,7 @@
     /* el combate se pinta a pantalla completa en móvil: el CSS necesita
        saberlo para fijar el alto visible y dejar la barra de poderes abajo */
     document.body.classList.toggle("in-battle", name === "battle");
+    if (name !== "battle" && JOJO.chatUI && JOJO.chatUI.isOpen) JOJO.chatUI.close();
     document.querySelectorAll(".screen").forEach(function (s) {
       s.classList.toggle("active", s.id === "screen-" + name);
     });
@@ -509,6 +510,7 @@
   /* ------------------------- teclado global ------------------------- */
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
+      if (JOJO.chatUI && JOJO.chatUI.isOpen) { JOJO.chatUI.close(); return; }
       if (!$("modal").hidden) { ui.closeModal(); return; }
       if (ui.state.screen === "battle" && !JOJO.battleUI.busy) {
         JOJO.battleUI.quit();

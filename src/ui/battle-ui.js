@@ -84,6 +84,7 @@
       $("btnIntel").onclick = function () { JOJO.ui.openCharacter(self0.b.e.ch.id); };
       this.render();
       JOJO.ui.show("battle");
+      if (JOJO.chatUI) JOJO.chatUI.connect();
       JOJO.sfx.confirm();
 
       const self = this;

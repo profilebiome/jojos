@@ -266,8 +266,8 @@ async function run() {
   })()`);
   check("La cuenta en línea se crea desde la página", /^Verif/.test(String(online)), online);
   await sleep(400);
-  const lobbyReady = await evalJs("(function(){ JOJO.ui.show('lobby'); return !!document.querySelector('.lobby-grid') && !!document.querySelector('#lobbyChatList') && !!document.querySelector('#lobbyOnlineList'); })()");
-  check("El chat en vivo se dibuja", lobbyReady === true);
+  const lobbyReady = await evalJs("(function(){ JOJO.ui.show('lobby'); return !!document.querySelector('.lobby-grid') && !!document.querySelector('#lobbyRoomPanel') && !document.querySelector('#lobbyChatList'); })()");
+  check("La sala de juegos dibuja las salas y ya no tiene chat", lobbyReady === true);
   const roomCode = await evalJs(`(async function(){
     JOJO.online.createRoom('Sala de prueba');
     await new Promise(function(r){ setTimeout(r, 900); });
@@ -328,6 +328,8 @@ async function run() {
   check("La barra enseña el nombre del personaje", /Jotaro Kujo\|Star Platinum/.test(owner), owner);
   const mu = await evalJs("document.getElementById('muP').textContent + ' vs ' + document.getElementById('muE').textContent");
   check("Nombres enfrentados visibles en combate", /Jotaro Kujo/.test(mu) && /DIO/.test(mu), mu);
+  const chatUi = await evalJs("(function(){ const b = document.getElementById('battleChatBtn'); const o = document.getElementById('battleChat'); if (!b || !o) return 'sin chat'; b.click(); const abierto = JOJO.chatUI.isOpen && !o.hidden && !!document.getElementById('relayForm'); JOJO.chatUI.close(); return abierto ? 'ok' : 'no abre'; })()");
+  check("El chat en vivo se abre dentro del combate", chatUi === "ok", chatUi);
   await shot("07-combate", true);
 
   // juega hasta 6 turnos

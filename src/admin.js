@@ -400,15 +400,19 @@
       this.refreshOnline();
     },
 
-    /* Los usuarios y tokens de verdad viven en el servidor: esta tarjeta
-       reutiliza el panel de la sala de juegos. */
+    /* Cuentas del servidor cuando hay backend; si el juego vive en un
+       dominio estático, el mismo panel gestiona los perfiles del navegador
+       (el chat en vivo ahora está dentro de los combates). */
     _onlineCard: function () {
+      const online = JOJO.online && JOJO.online.state.mode === "online";
       return (
         '<section class="admin-card wide">' +
-          "<h3>Usuarios en línea, tokens y chat</h3>" +
-          '<p class="admin-note">Aquí están las cuentas del servidor. Yadiel puede crear usuarios, darles tokens sin límite (1, 5, 25, 1.000 o los que quieras) y repartir créditos. Cada duelo cuesta 1 token; el administrador tiene tokens infinitos.</p>' +
+          "<h3>" + (online ? "Usuarios en línea y tokens" : "Cuentas y créditos") + "</h3>" +
+          '<p class="admin-note">' + (online
+            ? "Aquí están las cuentas del servidor. Yadiel puede crear usuarios, darles tokens sin límite (1, 5, 25, 1.000 o los que quieras) y repartir créditos. Cada duelo cuesta 1 token; el administrador tiene tokens infinitos."
+            : "El juego funciona sin servidor: las cuentas, los créditos y el progreso se guardan en este navegador. Crea jugadores aquí o en «Nuevo perfil»; el chat en vivo se abre dentro de los combates.") + "</p>" +
           '<div id="adminOnlineHost"></div>' +
-          '<button class="btn-sm" data-act="open-lobby">Abrir el chat en vivo</button>' +
+          (online ? '<button class="btn-sm" data-act="open-lobby">Abrir la sala de juegos</button>' : "") +
         "</section>"
       );
     },
@@ -449,7 +453,8 @@
       }
       host.innerHTML = JOJO.lobby.viewAccounts();
       JOJO.lobby.bindAccounts(host);
-      JOJO.lobby.ensureAccounts();
+      if (JOJO.online.state.mode === "online") JOJO.lobby.ensureAccounts();
+      else if (!(JOJO.online.state.accounts || []).length) JOJO.online.loadAccounts();
     },
 
     _selfCard: function (me) {

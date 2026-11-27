@@ -57,10 +57,8 @@
         }
       });
       n.on("account", () => this.paintAll());
-      n.on("chat:list", () => this.paintChat());
-      n.on("chat", () => { this.paintChat(); this.markUnread(); });
       n.on("rooms", () => { this.paintSub(); this.paintRoomList(); });
-      n.on("presence", () => { this.paintSub(); this.paintOnline(); });
+      n.on("presence", () => { this.paintSub(); });
       n.on("accounts", () => {
         if (!net().state.room) this.paintRoomList();
         const host = document.getElementById("adminOnlineHost");
@@ -85,7 +83,7 @@
       const st = net().state;
       if (st.account && st.account.local) {
         const enLinea = JOJO.relay && JOJO.relay.connected ? JOJO.relay.online().length : 0;
-        sub.textContent = "Cuenta local · chat en vivo (" + (JOJO.relay && JOJO.relay.connected ? enLinea + " en línea" : "conectando…") +
+        sub.textContent = "Cuenta local · el chat en vivo está dentro de los combates (" + (JOJO.relay && JOJO.relay.connected ? enLinea + " en línea" : "conectando…") +
           ") · las salas de duelo necesitan el servidor";
         return;
       }
@@ -95,7 +93,7 @@
       sub.textContent = st.account
         ? "Conectado como " + st.account.name + " · " + tokens + " · " + st.online.length + " en línea · " +
           (st.rooms.length === 1 ? "1 sala abierta" : st.rooms.length + " salas abiertas")
-        : "Regístrate o entra para chatear y retar a tus amigos en una sala privada.";
+        : "Regístrate o entra para retar a tus amigos. El chat en vivo te espera dentro de los combates.";
     },
 
     paintAll: function () {
@@ -103,7 +101,6 @@
       if (!host) return;
       const st = net().state;
       this.paintSub();
-      this.clearUnread();
       if (!st.account) {
         host.innerHTML = this.viewAuth();
         this.bindAuth();
@@ -113,18 +110,13 @@
         this.built = false;
         host.innerHTML = this.viewLocalAccount();
         this.bindLocalAccount();
-        this.initRelay();
-        this.bindRelay();
-        this.paintRelay();
         return;
       }
-      if (!this.built || !$("lobbyChatList")) {
+      if (!this.built) {
         host.innerHTML = this.viewLobby();
         this.bindLobby();
         this.built = true;
       }
-      this.paintChat();
-      this.paintOnline();
       this.paintRoomList();
       this.paintRoom();
       this.paintAdminHost();
@@ -184,7 +176,7 @@
             '<div class="auth-side-art" aria-hidden="true">ゴ</div>' +
             '<h3>Qué puedes hacer en línea</h3>' +
             '<ul class="auth-list">' +
-              "<li><b>Chat en vivo</b> con todos los jugadores conectados.</li>" +
+              "<li><b>Chat en vivo</b> dentro de los combates, sin servidor.</li>" +
               "<li><b>Salas privadas</b> con código para tus amigos y colegas.</li>" +
               "<li><b>Duelos por turnos</b> entre dos personas, Stand contra Stand.</li>" +
             "</ul>" +
@@ -347,43 +339,18 @@
               '<button class="btn-sm" data-la="logout">Cerrar sesión</button>' +
             "</div>" +
           "</div>" +
-          this.viewRelay() +
           this.viewBackendConnect() +
         "</div>"
       );
     },
 
-    /* Chat en vivo sin servidor propio (broker MQTT público y gratuito). */
-    viewRelay: function () {
-      return (
-        '<div class="la-card relay-card">' +
-          '<header class="relay-head">' +
-            "<h3>Chat en vivo</h3>" +
-            '<span class="relay-status" id="relayStatus">conectando…</span>' +
-          "</header>" +
-          '<div class="relay-channels" id="relayChannels">' +
-            '<button class="relay-ch on" data-relay-ch="general">General</button>' +
-            '<form class="relay-join" data-relay-join>' +
-              '<input name="code" maxlength="6" aria-label="Código de sala">' +
-              '<button class="btn-sm" type="submit">Entrar en sala</button>' +
-            "</form>" +
-          "</div>" +
-          '<div class="relay-log" id="relayLog"></div>' +
-          '<form class="chat-form" id="relayForm" autocomplete="off">' +
-            '<input id="relayInput" maxlength="280" aria-label="Mensaje">' +
-            '<button class="btn-sm primary" type="submit">Enviar</button>' +
-          "</form>" +
-          '<div class="online-strip"><span class="ol-title">En línea</span><div class="ol-list" id="relayOnline"></div></div>' +
-        "</div>"
-      );
-    },
-
+    /* Conectar un servidor Node opcional (salas de duelo y cuentas en línea). */
     viewBackendConnect: function () {
       const st = net().state;
       return (
         '<div class="la-card la-connect">' +
           '<div class="la-connect-head">Salas de duelo y cuentas en línea</div>' +
-          '<p class="la-note">El chat ya funciona sin servidor. Las salas de duelo y las cuentas con créditos necesitan el servidor Node del juego: si lo tienes encendido (o lo despliegas en un hosting gratis), pega aquí su dirección.</p>' +
+          '<p class="la-note">El chat en vivo está dentro de los combates y funciona sin servidor. Las salas de duelo y los tokens necesitan el servidor Node del juego: si lo tienes encendido (o lo despliegas en un hosting gratis), pega aquí su dirección.</p>' +
           '<form class="la-form" data-backend>' +
             '<input class="search" name="url" placeholder="https://mi-servidor.com" value="' + esc(st.backendHint || "") + '">' +
             '<button class="btn-sm primary" type="submit">Conectar</button>' +
@@ -391,97 +358,6 @@
           '<div class="p-msg" data-backend-msg></div>' +
         "</div>"
       );
-    },
-
-    /* ---- ciclo de vida del chat sin servidor ---- */
-    initRelay: function () {
-      if (this._relayReady || !JOJO.relay) return;
-      this._relayReady = true;
-      const r = JOJO.relay;
-      r.on("status", () => { this.paintRelay(); });
-      r.on("message", () => { this.paintRelay(); });
-      r.on("presence", () => { this.paintRelay(); });
-      r.on("channel", () => { this.paintRelay(); });
-      const st = net().state;
-      r.connect((st.account && st.account.name) || "Jugador");
-      r.setChannel("general");
-    },
-
-    paintRelay: function () {
-      const log = $("relayLog");
-      const tag = $("relayStatus");
-      const online = $("relayOnline");
-      const r = JOJO.relay;
-      if (!log || !r) return;
-      const st = net().state;
-      const me = (st.account && st.account.name) || r.name;
-      if (tag) {
-        tag.textContent = r.connected ? "conectado" : "reconectando…";
-        tag.className = "relay-status" + (r.connected ? " ok" : " warn");
-      }
-      const lista = r.messagesFor(r.channel);
-      log.innerHTML = lista.length
-        ? lista.map((m) => {
-            const mine = m.n === me;
-            return (
-              '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
-                '<span class="cm-av" aria-hidden="true">' + esc(initials(m.n)) + "</span>" +
-                '<div class="cm-body"><div class="cm-head"><b>' + esc(mine ? "Tú" : m.n) +
-                  "</b><time>" + clock(m.at) + '</time></div><p class="cm-text">' +
-                  esc(m.t) + "</p></div></div>"
-            );
-          }).join("")
-        : '<p class="chat-empty">' + (r.connected ? "Nadie ha escrito todavía en este canal." : "Conectando con el chat…") + "</p>";
-      log.scrollTop = log.scrollHeight;
-      if (online) {
-        const users = r.online();
-        online.innerHTML = users.length
-          ? users.map((n) => '<span class="ol-chip"><i>' + esc(initials(n)) + "</i>" + esc(n) + "</span>").join("")
-          : '<span class="ol-chip empty">nadie más conectado</span>';
-      }
-      const chans = $("relayChannels");
-      if (chans) {
-        chans.querySelectorAll("[data-relay-ch]").forEach((b) => {
-          b.classList.toggle("on", b.getAttribute("data-relay-ch") === r.channel);
-        });
-      }
-    },
-
-    bindRelay: function () {
-      const form = $("relayForm");
-      if (form && !form._bound) {
-        form._bound = true;
-        form.addEventListener("submit", (ev) => {
-          ev.preventDefault();
-          const input = $("relayInput");
-          const text = (input.value || "").trim();
-          if (!text) return;
-          if (!JOJO.relay.connected) { JOJO.ui && JOJO.ui.toast("Conectando con el chat, espera un segundo…"); return; }
-          JOJO.relay.send(text);
-          input.value = "";
-        });
-      }
-      const join = document.querySelector("form[data-relay-join]");
-      if (join && !join._bound) {
-        join._bound = true;
-        join.addEventListener("submit", (ev) => {
-          ev.preventDefault();
-          const code = (join.elements.code.value || "").trim().toLowerCase();
-          if (!code) return;
-          JOJO.relay.setChannel(code);
-          join.reset();
-          this.paintRelay();
-        });
-      }
-      const chans = $("relayChannels");
-      if (chans && !chans._bound) {
-        chans._bound = true;
-        chans.addEventListener("click", (ev) => {
-          const b = ev.target.closest("[data-relay-ch]");
-          if (!b) return;
-          JOJO.relay.setChannel(b.getAttribute("data-relay-ch"));
-        });
-      }
     },
 
     bindLocalAccount: function () {
@@ -527,19 +403,7 @@
     },
     viewLobby: function () {
       return (
-        '<div class="lobby-grid">' +
-          '<section class="lcard chat-card">' +
-            '<header class="lcard-head">' +
-              "<h3>Chat en vivo</h3>" +
-              '<span class="lcard-tag" id="lobbyStatusTag">—</span>' +
-            "</header>" +
-            '<div class="chat-log" id="lobbyChatList"></div>' +
-            '<form class="chat-form" id="lobbyChatForm" autocomplete="off">' +
-              '<input id="lobbyChatInput" maxlength="280" aria-label="Mensaje">' +
-              '<button class="btn-sm primary" type="submit">Enviar</button>' +
-            "</form>" +
-            '<div class="online-strip"><span class="ol-title">En línea</span><div class="ol-list" id="lobbyOnlineList"></div></div>' +
-          "</section>" +
+        '<div class="lobby-grid solo">' +
           '<section class="lcard rooms-card">' +
             '<header class="lcard-head">' +
               "<h3>Salas de duelo</h3>" +
@@ -553,17 +417,6 @@
     },
 
     bindLobby: function () {
-      const form = $("lobbyChatForm");
-      if (form) {
-        form.addEventListener("submit", (ev) => {
-          ev.preventDefault();
-          const input = $("lobbyChatInput");
-          const text = (input.value || "").trim();
-          if (!text) return;
-          net().chat(text);
-          input.value = "";
-        });
-      }
       const out = $("lobbyLogout");
       if (out) out.addEventListener("click", () => {
         net().logout();
@@ -571,66 +424,6 @@
         this.tab = "login";
         this.paintAll();
       });
-    },
-
-    /* ------------------------------ chat ------------------------------ */
-    paintChat: function () {
-      const list = $("lobbyChatList");
-      const tag = $("lobbyStatusTag");
-      const st = net().state;
-      if (tag) {
-        tag.textContent = st.connected ? "conectado" : "reconectando…";
-        tag.className = "lcard-tag" + (st.connected ? " ok" : " warn");
-      }
-      if (!list) return;
-      const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-      list.innerHTML = st.chat.length
-        ? st.chat.map((m) => {
-            const mine = st.account && m.fromId === st.account.id;
-            return (
-              '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
-                '<span class="cm-av" aria-hidden="true">' + esc(initials(m.from)) + "</span>" +
-                '<div class="cm-body">' +
-                  '<div class="cm-head"><b>' + esc(mine ? "Tú" : m.from) + "</b><time>" + clock(m.at) + "</time></div>" +
-                  '<p class="cm-text">' + esc(m.text) + "</p>" +
-                "</div>" +
-              "</div>"
-            );
-          }).join("")
-        : '<p class="chat-empty">Nadie ha escrito todavía. Rompe el hielo.</p>';
-      if (atBottom) list.scrollTop = list.scrollHeight;
-    },
-
-    /* aviso de mensajes nuevos cuando no estás en la pantalla */
-    markUnread: function () {
-      const onLobby = JOJO.ui && JOJO.ui.state.screen === "lobby";
-      if (onLobby) return;
-      this._unread = (this._unread || 0) + 1;
-      const nav = $("lobbyNav");
-      if (nav) {
-        nav.classList.add("has-unread");
-        nav.setAttribute("data-unread", this._unread > 9 ? "9+" : String(this._unread));
-      }
-    },
-
-    clearUnread: function () {
-      this._unread = 0;
-      const nav = $("lobbyNav");
-      if (nav) {
-        nav.classList.remove("has-unread");
-        nav.removeAttribute("data-unread");
-      }
-    },
-
-    paintOnline: function () {
-      const list = $("lobbyOnlineList");
-      if (!list) return;
-      const st = net().state;
-      list.innerHTML = st.online.length
-        ? st.online.map((u) =>
-            '<span class="ol-chip"><i>' + esc(initials(u.name)) + "</i>" + esc(u.name) + "</span>"
-          ).join("")
-        : '<span class="ol-chip empty">nadie más conectado</span>';
     },
 
     /* ------------------------------ salas ------------------------------ */
@@ -697,10 +490,11 @@
 
     viewAccounts: function () {
       const st = net().state;
+      const local = st.mode !== "online";
       const list = st.accounts || [];
       const rows = list.map((a) => {
         const isMe = st.account && a.id === st.account.id;
-        const provider = a.provider === "google" ? "Google" : "Clave";
+        const provider = a.provider === "google" ? "Google" : (local ? "Este navegador" : "Clave");
         const tokenCell = a.infiniteTokens
           ? '<b class="acc-inf">∞</b>'
           : String(a.tokens || 0);
@@ -717,8 +511,8 @@
             '<td class="acc-name" data-label="">' + esc(a.name) + (isMe ? ' <span class="acc-me">tú</span>' : "") +
               '<span class="acc-meta">' + provider + (a.email ? " · " + esc(a.email) : "") + "</span></td>" +
             '<td class="acc-stats" data-label="Marcador">' + a.wins + "V · " + a.battles + "C</td>" +
-            '<td class="acc-tokens" data-label="Tokens">' + tokenCell + "</td>" +
-            '<td class="acc-token-ops" data-label="">' + tokenOps + "</td>" +
+            (local ? "" : '<td class="acc-tokens" data-label="Tokens">' + tokenCell + "</td>" +
+              '<td class="acc-token-ops" data-label="">' + tokenOps + "</td>") +
             '<td class="acc-credits" data-label="Créditos"><input class="search mini num" type="number" min="0" max="99999" value="' + (a.credits || 0) + '" data-cred="' + esc(a.id) + '"></td>' +
             '<td class="acc-actions" data-label=""><button class="btn-sm" type="button" data-cred-save="' + esc(a.id) + '">Guardar</button></td>' +
           "</tr>"
@@ -726,22 +520,24 @@
       }).join("");
       return (
         '<div class="acc-panel">' +
-          '<header class="acc-head"><h4>Usuarios en línea y tokens</h4>' +
-            '<div class="acc-head-ops"><span class="acc-hint">Solo Yadiel ve este panel</span>' +
+          '<header class="acc-head"><h4>' + (local ? "Usuarios de este navegador" : "Usuarios en línea y tokens") + '</h4>' +
+            '<div class="acc-head-ops"><span class="acc-hint">' + (local ? "Sin servidor: se guardan aquí" : "Solo Yadiel ve este panel") + '</span>' +
               '<button class="btn-sm ghost" id="accReload" type="button">Actualizar</button></div></header>' +
           '<form class="acc-create" data-admin-create autocomplete="off">' +
             '<div class="ac-title">Crear usuario</div>' +
             '<label>Nombre<input class="search mini" name="name" maxlength="20" placeholder="Jugador"></label>' +
             '<label>Contraseña<input class="search mini" name="pass" type="password" maxlength="64" placeholder="clave"></label>' +
-            '<label>Tokens<input class="search mini num" name="tokens" type="number" min="0" value="5"></label>' +
+            (local ? "" : '<label>Tokens<input class="search mini num" name="tokens" type="number" min="0" value="5"></label>') +
             '<label>Créditos<input class="search mini num" name="credits" type="number" min="0" value="0"></label>' +
             '<button class="btn-sm primary" type="submit">Crear cuenta</button>' +
           "</form>" +
           (list.length
             ? '<div class="acc-scroll"><table class="acc-table">' +
-                "<thead><tr><th>Cuenta</th><th>Marcador</th><th>Tokens</th><th>Dar tokens</th><th>Créditos</th><th></th></tr></thead>" +
+                "<thead><tr><th>Cuenta</th><th>Marcador</th>" +
+                  (local ? "" : "<th>Tokens</th><th>Dar tokens</th>") +
+                  "<th>Créditos</th><th></th></tr></thead>" +
                 "<tbody>" + rows + "</tbody></table></div>"
-            : '<p class="acc-empty">Cargando las cuentas del servidor…</p>') +
+            : '<p class="acc-empty">' + (local ? "Aún no hay otros usuarios: crea el primero arriba." : "Cargando las cuentas del servidor…") + "</p>") +
           '<p class="p-msg" data-acc-msg></p>' +
         "</div>"
       );
@@ -764,14 +560,17 @@
         if (btn) btn.disabled = true;
         const res = await net().createAccount({
           name: f.name.value, pass: f.pass.value,
-          tokens: f.tokens.value, credits: f.credits.value
+          tokens: f.tokens ? f.tokens.value : 0, credits: f.credits.value
         });
         if (btn) btn.disabled = false;
         if (!res.ok) return show(res.error, "bad");
         form.reset();
-        f.tokens.value = 5; f.credits.value = 0;
+        if (f.tokens) f.tokens.value = 5;
+        f.credits.value = 0;
         JOJO.sfx && JOJO.sfx.confirm();
-        show("Cuenta creada: " + res.account.name + " · " + (res.account.tokens || 0) + " tokens", "ok");
+        show(res.local
+          ? "Usuario creado en este navegador: " + res.account.name + " · " + (res.account.credits || 0) + " créditos"
+          : "Cuenta creada: " + res.account.name + " · " + (res.account.tokens || 0) + " tokens", "ok");
         if (JOJO.ui) JOJO.ui.toast("Cuenta creada: " + res.account.name);
         this.paintRoomList();
       });

@@ -564,6 +564,27 @@
       return !!(this.state.account && this.state.account.role === "admin");
     },
 
+    /* ── Cuentas locales (juego publicado sin servidor Node) ──
+       El dominio es estático: en vez de fallar con «El servidor respondió
+       405», las cuentas y los créditos se gestionan con los perfiles de
+       este navegador, que es donde vive el progreso. */
+    localAccounts: function () {
+      const all = (JOJO.profiles && JOJO.profiles.all()) || [];
+      return all.map(function (p) {
+        return {
+          id: p.id, name: p.name, role: p.role, provider: "local",
+          credits: p.credits || 0, tokens: 0,
+          wins: p.wins || 0, battles: p.battles || 0, local: true
+        };
+      });
+    },
+
+    localAccountsResult: function () {
+      this.state.accounts = this.localAccounts();
+      this.emit("accounts", this.state.accounts);
+      return { ok: true, accounts: this.state.accounts, local: true };
+    },
+
     loadAccounts: async function () {
       if (!this.isAdmin()) return { ok: false, error: "Solo el administrador." };
       try {
@@ -572,6 +593,7 @@
         this.emit("accounts", this.state.accounts);
         return { ok: true, accounts: this.state.accounts };
       } catch (err) {
+        if (err.offline) return this.localAccountsResult();
         return { ok: false, error: err.message };
       }
     },
@@ -586,11 +608,18 @@
         this.emit("accounts", this.state.accounts);
         return { ok: true, account: data.account };
       } catch (err) {
+        if (err.offline) {
+          const local = JOJO.profiles && JOJO.profiles.setCredits(accountId, credits);
+          if (!local || !local.ok) return { ok: false, error: (local && local.error) || "No se pudo guardar." };
+          const list = this.localAccountsResult().accounts;
+          const acc = list.filter(function (a) { return a.id === accountId; })[0];
+          return { ok: true, account: acc, local: true };
+        }
         return { ok: false, error: err.message };
       }
     },
 
-    /* ── Administración en línea: cuentas y tokens ── */
+    /* ── Administración: cuentas y tokens ── */
     createAccount: async function (opts) {
       try {
         const data = await this.api("POST", "/api/admin/accounts", {
@@ -601,6 +630,16 @@
         this.emit("accounts", this.state.accounts);
         return { ok: true, account: data.account };
       } catch (err) {
+        if (err.offline) {
+          if (!JOJO.profiles) return { ok: false, error: "No hay dónde guardar la cuenta." };
+          const made = JOJO.profiles.create({
+            name: opts.name, pass: opts.pass, credits: opts.credits
+          });
+          if (!made.ok) return { ok: false, error: made.error };
+          const list = this.localAccountsResult().accounts;
+          const acc = list.filter(function (a) { return a.id === made.profile.id; })[0];
+          return { ok: true, account: acc, local: true };
+        }
         return { ok: false, error: err.message };
       }
     },
@@ -615,6 +654,9 @@
         this.emit("accounts", this.state.accounts);
         return { ok: true, account: data.account, granted: data.granted };
       } catch (err) {
+        if (err.offline) {
+          return { ok: false, error: "Los tokens son de las salas de duelo y necesitan el servidor Node. En el dominio, los créditos se reparten desde el panel de perfiles." };
+        }
         return { ok: false, error: err.message };
       }
     },

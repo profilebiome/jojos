@@ -40,6 +40,12 @@
     JOJO.save.load();
     JOJO.ui.init();
     if (JOJO.lobby) JOJO.lobby.init();
+    if (JOJO.chatUI) {
+      JOJO.chatUI.init();
+      /* el broker tarda unos segundos en aceptar la conexión: se deja lista
+         en segundo plano para que el chat del combate abra al instante */
+      setTimeout(function () { JOJO.chatUI.connect(); }, 4000);
+    }
     if (JOJO.updater) JOJO.updater.init();
     gogogo();
     document.body.classList.add("ready");

@@ -80,6 +80,10 @@
     <div class="battle-top">
       <button class="back" id="battleQuit">◀ Huir</button>
       <div class="battle-title" id="battleTitle">—</div>
+      <button class="chat-toggle" id="battleChatBtn" aria-label="Abrir el chat en vivo" title="Chat en vivo">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2z"/></svg>
+        <span class="ct-badge" id="battleChatBadge" hidden>0</span>
+      </button>
       <div class="round-chip" id="roundChip">Asalto 1</div>
     </div>
 
@@ -240,6 +244,30 @@
 
 </main>
 
+<!-- ============ CHAT DE COMBATE ============ -->
+<div class="chat-overlay" id="battleChat" hidden>
+  <section class="chat-sheet" role="dialog" aria-modal="true" aria-label="Chat en vivo">
+    <header class="chat-sheet-head">
+      <h3>Chat en vivo</h3>
+      <span class="relay-status" id="relayStatus">conectando…</span>
+      <button class="chat-close" id="battleChatClose" aria-label="Cerrar el chat">✕</button>
+    </header>
+    <div class="relay-channels" id="relayChannels">
+      <button class="relay-ch on" data-relay-ch="general">General</button>
+      <form class="relay-join" data-relay-join autocomplete="off">
+        <input name="code" maxlength="6" placeholder="sala" aria-label="Código de sala">
+        <button class="btn-sm" type="submit">Entrar</button>
+      </form>
+    </div>
+    <div class="relay-log" id="relayLog"></div>
+    <form class="chat-form" id="relayForm" autocomplete="off">
+      <input id="relayInput" maxlength="280" placeholder="Escribe un mensaje…" aria-label="Mensaje">
+      <button class="btn-sm primary" type="submit">Enviar</button>
+    </form>
+    <div class="online-strip"><span class="ol-title">En línea</span><div class="ol-list" id="relayOnline"></div></div>
+  </section>
+</div>
+
 <!-- ============ MODAL ============ -->
 <div class="modal" id="modal" hidden>
   <div class="modal-card" id="modalCard"></div>
@@ -284,6 +312,7 @@
 <script src="src/ui/portrait.js"></script>
 <script src="src/ui/screens.js"></script>
 <script src="src/ui/lobby.js"></script>
+<script src="src/ui/chat.js"></script>
 <script src="src/ui/updater.js"></script>
 <script src="src/ui/battle-ui.js"></script>
 <script src="src/main.js"></script>

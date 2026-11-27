@@ -1119,7 +1119,7 @@ body{
 .acc-table tr:last-child td{border-bottom:0}
 .acc-name{font-weight:700; display:flex; flex-direction:column; gap:1px; min-width:0}
 .acc-me{font-size:8px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--mint)}
-.acc-meta{font-size:9px; font-weight:500; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:180px}
+.acc-meta{display:block; font-size:9px; font-weight:500; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:180px}
 .acc-stats{color:var(--muted); font-size:10px; letter-spacing:.04em; white-space:nowrap}
 .acc-actions{text-align:right}
 .acc-panel .p-msg{padding:0 12px 10px}
@@ -1138,6 +1138,7 @@ body{
 .auth-side .link{align-self:flex-start}
 
 .lobby-grid{display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,1fr); gap:16px; align-items:start}
+.lobby-grid.solo{grid-template-columns:1fr}
 .lcard{
   display:flex; flex-direction:column; border:1px solid var(--line); border-radius:var(--radius-lg);
   background:linear-gradient(180deg,rgba(255,255,255,.042),rgba(255,255,255,.008));
@@ -1388,7 +1389,7 @@ html.update-lock{overflow:hidden}
   .admin-table .search.mini.num{text-align:left}
   .admin-scroll{overflow:visible}
 
-  .acc-scroll{max-height:none}
+  .acc-scroll{max-height:none; overflow:visible}
   .acc-table{min-width:0; font-size:12.5px}
   .acc-table thead{display:none}
   .acc-table tbody, .acc-table tr, .acc-table td{display:block; width:100%}
@@ -1464,7 +1465,6 @@ html.update-lock{overflow:hidden}
   .acc-create{grid-template-columns:1fr 1fr}
   .acc-create button{grid-column:1 / -1}
   .acc-create label:nth-of-type(1),.acc-create label:nth-of-type(2){grid-column:auto}
-  .acc-table{min-width:680px}
   .room-tokenbar em{flex-basis:100%}
   .m-portrait{width:82px; height:104px}
   .pc-tokens{border-left:0; padding-left:0}
@@ -1697,6 +1697,54 @@ html.update-lock{overflow:hidden}
 .relay-log{height:clamp(200px,32vh,320px); overflow-y:auto; padding:12px 14px; display:flex; flex-direction:column; gap:10px; scrollbar-width:thin}
 @media (max-width:680px){ .relay-join{margin-left:0; width:100%} .relay-join input{flex:1} }
 
+/* ---------- chat en vivo dentro del combate ---------- */
+.chat-toggle{
+  position:relative; flex:none; display:inline-grid; place-items:center;
+  width:34px; height:34px; border-radius:999px; cursor:pointer;
+  background:rgba(255,255,255,.04); border:1px solid var(--line); color:var(--paper-2);
+  transition:background .16s var(--ease), color .16s, border-color .16s;
+}
+.chat-toggle:hover{color:#fff; border-color:var(--line-strong); background:rgba(255,255,255,.08)}
+.chat-toggle svg{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round}
+.ct-badge{
+  position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px;
+  border-radius:999px; background:var(--ember); color:#fff; font-size:9px; font-weight:800;
+  display:grid; place-items:center; line-height:1; letter-spacing:0;
+}
+.chat-overlay{
+  position:fixed; inset:0; z-index:75;
+  display:flex; align-items:flex-end; justify-content:center;
+  background:rgba(4,4,6,.62);
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+}
+.chat-sheet{
+  width:min(620px,100%); height:min(78vh,620px); height:min(78dvh,620px);
+  display:flex; flex-direction:column; overflow:hidden;
+  background:linear-gradient(180deg,#0E0E14,#08080B);
+  border:1px solid var(--line-strong); border-bottom:0;
+  border-radius:18px 18px 0 0;
+  box-shadow:0 -30px 80px -40px #000;
+  animation:chatUp .24s var(--ease) both;
+}
+@keyframes chatUp{from{transform:translateY(26px); opacity:0} to{transform:none; opacity:1}}
+.chat-sheet-head{flex:none; display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line)}
+.chat-sheet-head h3{margin:0; font-family:var(--font-head); font-weight:900; font-size:13px; letter-spacing:.14em; text-transform:uppercase}
+.chat-sheet-head .relay-status{margin-left:auto}
+.chat-close{
+  flex:none; width:30px; height:30px; border-radius:999px; display:grid; place-items:center;
+  background:none; border:1px solid var(--line); color:var(--muted); font-size:13px; cursor:pointer;
+}
+.chat-close:hover{color:#fff; border-color:var(--line-strong)}
+.chat-sheet .relay-channels{padding:8px 12px}
+.chat-sheet .relay-log{flex:1 1 auto; height:auto; min-height:0; padding:10px 12px}
+.chat-sheet .chat-form{flex:none; padding:8px 12px; border-top:1px solid var(--line)}
+.chat-sheet .chat-form input{flex:1; min-width:0}
+.chat-sheet .online-strip{flex:none; padding:8px 12px 10px; border-top:1px solid var(--line)}
+@media (min-width:821px){
+  .chat-overlay{align-items:center; padding:20px}
+  .chat-sheet{height:min(80vh,660px); border-radius:18px; border-bottom:1px solid var(--line-strong)}
+}
+
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b0b10'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23e0218a' font-family='Impact'%3EJ%3C/text%3E%3C/svg%3E" />
 </head>
@@ -1772,6 +1820,10 @@ html.update-lock{overflow:hidden}
     <div class="battle-top">
       <button class="back" id="battleQuit">◀ Huir</button>
       <div class="battle-title" id="battleTitle">—</div>
+      <button class="chat-toggle" id="battleChatBtn" aria-label="Abrir el chat en vivo" title="Chat en vivo">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2z"/></svg>
+        <span class="ct-badge" id="battleChatBadge" hidden>0</span>
+      </button>
       <div class="round-chip" id="roundChip">Asalto 1</div>
     </div>
 
@@ -1931,6 +1983,30 @@ html.update-lock{overflow:hidden}
   </section>
 
 </main>
+
+<!-- ============ CHAT DE COMBATE ============ -->
+<div class="chat-overlay" id="battleChat" hidden>
+  <section class="chat-sheet" role="dialog" aria-modal="true" aria-label="Chat en vivo">
+    <header class="chat-sheet-head">
+      <h3>Chat en vivo</h3>
+      <span class="relay-status" id="relayStatus">conectando…</span>
+      <button class="chat-close" id="battleChatClose" aria-label="Cerrar el chat">✕</button>
+    </header>
+    <div class="relay-channels" id="relayChannels">
+      <button class="relay-ch on" data-relay-ch="general">General</button>
+      <form class="relay-join" data-relay-join autocomplete="off">
+        <input name="code" maxlength="6" placeholder="sala" aria-label="Código de sala">
+        <button class="btn-sm" type="submit">Entrar</button>
+      </form>
+    </div>
+    <div class="relay-log" id="relayLog"></div>
+    <form class="chat-form" id="relayForm" autocomplete="off">
+      <input id="relayInput" maxlength="280" placeholder="Escribe un mensaje…" aria-label="Mensaje">
+      <button class="btn-sm primary" type="submit">Enviar</button>
+    </form>
+    <div class="online-strip"><span class="ol-title">En línea</span><div class="ol-list" id="relayOnline"></div></div>
+  </section>
+</div>
 
 <!-- ============ MODAL ============ -->
 <div class="modal" id="modal" hidden>
@@ -7214,15 +7290,19 @@ JOJO.rebuildChapters();
       this.refreshOnline();
     },
 
-    /* Los usuarios y tokens de verdad viven en el servidor: esta tarjeta
-       reutiliza el panel de la sala de juegos. */
+    /* Cuentas del servidor cuando hay backend; si el juego vive en un
+       dominio estático, el mismo panel gestiona los perfiles del navegador
+       (el chat en vivo ahora está dentro de los combates). */
     _onlineCard: function () {
+      const online = JOJO.online && JOJO.online.state.mode === "online";
       return (
         '<section class="admin-card wide">' +
-          "<h3>Usuarios en línea, tokens y chat</h3>" +
-          '<p class="admin-note">Aquí están las cuentas del servidor. Yadiel puede crear usuarios, darles tokens sin límite (1, 5, 25, 1.000 o los que quieras) y repartir créditos. Cada duelo cuesta 1 token; el administrador tiene tokens infinitos.</p>' +
+          "<h3>" + (online ? "Usuarios en línea y tokens" : "Cuentas y créditos") + "</h3>" +
+          '<p class="admin-note">' + (online
+            ? "Aquí están las cuentas del servidor. Yadiel puede crear usuarios, darles tokens sin límite (1, 5, 25, 1.000 o los que quieras) y repartir créditos. Cada duelo cuesta 1 token; el administrador tiene tokens infinitos."
+            : "El juego funciona sin servidor: las cuentas, los créditos y el progreso se guardan en este navegador. Crea jugadores aquí o en «Nuevo perfil»; el chat en vivo se abre dentro de los combates.") + "</p>" +
           '<div id="adminOnlineHost"></div>' +
-          '<button class="btn-sm" data-act="open-lobby">Abrir el chat en vivo</button>' +
+          (online ? '<button class="btn-sm" data-act="open-lobby">Abrir la sala de juegos</button>' : "") +
         "</section>"
       );
     },
@@ -7263,7 +7343,8 @@ JOJO.rebuildChapters();
       }
       host.innerHTML = JOJO.lobby.viewAccounts();
       JOJO.lobby.bindAccounts(host);
-      JOJO.lobby.ensureAccounts();
+      if (JOJO.online.state.mode === "online") JOJO.lobby.ensureAccounts();
+      else if (!(JOJO.online.state.accounts || []).length) JOJO.online.loadAccounts();
     },
 
     _selfCard: function (me) {
@@ -7994,6 +8075,27 @@ JOJO.rebuildChapters();
       return !!(this.state.account && this.state.account.role === "admin");
     },
 
+    /* ── Cuentas locales (juego publicado sin servidor Node) ──
+       El dominio es estático: en vez de fallar con «El servidor respondió
+       405», las cuentas y los créditos se gestionan con los perfiles de
+       este navegador, que es donde vive el progreso. */
+    localAccounts: function () {
+      const all = (JOJO.profiles && JOJO.profiles.all()) || [];
+      return all.map(function (p) {
+        return {
+          id: p.id, name: p.name, role: p.role, provider: "local",
+          credits: p.credits || 0, tokens: 0,
+          wins: p.wins || 0, battles: p.battles || 0, local: true
+        };
+      });
+    },
+
+    localAccountsResult: function () {
+      this.state.accounts = this.localAccounts();
+      this.emit("accounts", this.state.accounts);
+      return { ok: true, accounts: this.state.accounts, local: true };
+    },
+
     loadAccounts: async function () {
       if (!this.isAdmin()) return { ok: false, error: "Solo el administrador." };
       try {
@@ -8002,6 +8104,7 @@ JOJO.rebuildChapters();
         this.emit("accounts", this.state.accounts);
         return { ok: true, accounts: this.state.accounts };
       } catch (err) {
+        if (err.offline) return this.localAccountsResult();
         return { ok: false, error: err.message };
       }
     },
@@ -8016,11 +8119,18 @@ JOJO.rebuildChapters();
         this.emit("accounts", this.state.accounts);
         return { ok: true, account: data.account };
       } catch (err) {
+        if (err.offline) {
+          const local = JOJO.profiles && JOJO.profiles.setCredits(accountId, credits);
+          if (!local || !local.ok) return { ok: false, error: (local && local.error) || "No se pudo guardar." };
+          const list = this.localAccountsResult().accounts;
+          const acc = list.filter(function (a) { return a.id === accountId; })[0];
+          return { ok: true, account: acc, local: true };
+        }
         return { ok: false, error: err.message };
       }
     },
 
-    /* ── Administración en línea: cuentas y tokens ── */
+    /* ── Administración: cuentas y tokens ── */
     createAccount: async function (opts) {
       try {
         const data = await this.api("POST", "/api/admin/accounts", {
@@ -8031,6 +8141,16 @@ JOJO.rebuildChapters();
         this.emit("accounts", this.state.accounts);
         return { ok: true, account: data.account };
       } catch (err) {
+        if (err.offline) {
+          if (!JOJO.profiles) return { ok: false, error: "No hay dónde guardar la cuenta." };
+          const made = JOJO.profiles.create({
+            name: opts.name, pass: opts.pass, credits: opts.credits
+          });
+          if (!made.ok) return { ok: false, error: made.error };
+          const list = this.localAccountsResult().accounts;
+          const acc = list.filter(function (a) { return a.id === made.profile.id; })[0];
+          return { ok: true, account: acc, local: true };
+        }
         return { ok: false, error: err.message };
       }
     },
@@ -8045,6 +8165,9 @@ JOJO.rebuildChapters();
         this.emit("accounts", this.state.accounts);
         return { ok: true, account: data.account, granted: data.granted };
       } catch (err) {
+        if (err.offline) {
+          return { ok: false, error: "Los tokens son de las salas de duelo y necesitan el servidor Node. En el dominio, los créditos se reparten desde el panel de perfiles." };
+        }
         return { ok: false, error: err.message };
       }
     },
@@ -10170,6 +10293,7 @@ JOJO.rebuildChapters();
     /* el combate se pinta a pantalla completa en móvil: el CSS necesita
        saberlo para fijar el alto visible y dejar la barra de poderes abajo */
     document.body.classList.toggle("in-battle", name === "battle");
+    if (name !== "battle" && JOJO.chatUI && JOJO.chatUI.isOpen) JOJO.chatUI.close();
     document.querySelectorAll(".screen").forEach(function (s) {
       s.classList.toggle("active", s.id === "screen-" + name);
     });
@@ -10648,6 +10772,7 @@ JOJO.rebuildChapters();
   /* ------------------------- teclado global ------------------------- */
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
+      if (JOJO.chatUI && JOJO.chatUI.isOpen) { JOJO.chatUI.close(); return; }
       if (!$("modal").hidden) { ui.closeModal(); return; }
       if (ui.state.screen === "battle" && !JOJO.battleUI.busy) {
         JOJO.battleUI.quit();
@@ -10794,10 +10919,8 @@ JOJO.rebuildChapters();
         }
       });
       n.on("account", () => this.paintAll());
-      n.on("chat:list", () => this.paintChat());
-      n.on("chat", () => { this.paintChat(); this.markUnread(); });
       n.on("rooms", () => { this.paintSub(); this.paintRoomList(); });
-      n.on("presence", () => { this.paintSub(); this.paintOnline(); });
+      n.on("presence", () => { this.paintSub(); });
       n.on("accounts", () => {
         if (!net().state.room) this.paintRoomList();
         const host = document.getElementById("adminOnlineHost");
@@ -10822,7 +10945,7 @@ JOJO.rebuildChapters();
       const st = net().state;
       if (st.account && st.account.local) {
         const enLinea = JOJO.relay && JOJO.relay.connected ? JOJO.relay.online().length : 0;
-        sub.textContent = "Cuenta local · chat en vivo (" + (JOJO.relay && JOJO.relay.connected ? enLinea + " en línea" : "conectando…") +
+        sub.textContent = "Cuenta local · el chat en vivo está dentro de los combates (" + (JOJO.relay && JOJO.relay.connected ? enLinea + " en línea" : "conectando…") +
           ") · las salas de duelo necesitan el servidor";
         return;
       }
@@ -10832,7 +10955,7 @@ JOJO.rebuildChapters();
       sub.textContent = st.account
         ? "Conectado como " + st.account.name + " · " + tokens + " · " + st.online.length + " en línea · " +
           (st.rooms.length === 1 ? "1 sala abierta" : st.rooms.length + " salas abiertas")
-        : "Regístrate o entra para chatear y retar a tus amigos en una sala privada.";
+        : "Regístrate o entra para retar a tus amigos. El chat en vivo te espera dentro de los combates.";
     },
 
     paintAll: function () {
@@ -10840,7 +10963,6 @@ JOJO.rebuildChapters();
       if (!host) return;
       const st = net().state;
       this.paintSub();
-      this.clearUnread();
       if (!st.account) {
         host.innerHTML = this.viewAuth();
         this.bindAuth();
@@ -10850,18 +10972,13 @@ JOJO.rebuildChapters();
         this.built = false;
         host.innerHTML = this.viewLocalAccount();
         this.bindLocalAccount();
-        this.initRelay();
-        this.bindRelay();
-        this.paintRelay();
         return;
       }
-      if (!this.built || !$("lobbyChatList")) {
+      if (!this.built) {
         host.innerHTML = this.viewLobby();
         this.bindLobby();
         this.built = true;
       }
-      this.paintChat();
-      this.paintOnline();
       this.paintRoomList();
       this.paintRoom();
       this.paintAdminHost();
@@ -10921,7 +11038,7 @@ JOJO.rebuildChapters();
             '<div class="auth-side-art" aria-hidden="true">ゴ</div>' +
             '<h3>Qué puedes hacer en línea</h3>' +
             '<ul class="auth-list">' +
-              "<li><b>Chat en vivo</b> con todos los jugadores conectados.</li>" +
+              "<li><b>Chat en vivo</b> dentro de los combates, sin servidor.</li>" +
               "<li><b>Salas privadas</b> con código para tus amigos y colegas.</li>" +
               "<li><b>Duelos por turnos</b> entre dos personas, Stand contra Stand.</li>" +
             "</ul>" +
@@ -11084,43 +11201,18 @@ JOJO.rebuildChapters();
               '<button class="btn-sm" data-la="logout">Cerrar sesión</button>' +
             "</div>" +
           "</div>" +
-          this.viewRelay() +
           this.viewBackendConnect() +
         "</div>"
       );
     },
 
-    /* Chat en vivo sin servidor propio (broker MQTT público y gratuito). */
-    viewRelay: function () {
-      return (
-        '<div class="la-card relay-card">' +
-          '<header class="relay-head">' +
-            "<h3>Chat en vivo</h3>" +
-            '<span class="relay-status" id="relayStatus">conectando…</span>' +
-          "</header>" +
-          '<div class="relay-channels" id="relayChannels">' +
-            '<button class="relay-ch on" data-relay-ch="general">General</button>' +
-            '<form class="relay-join" data-relay-join>' +
-              '<input name="code" maxlength="6" aria-label="Código de sala">' +
-              '<button class="btn-sm" type="submit">Entrar en sala</button>' +
-            "</form>" +
-          "</div>" +
-          '<div class="relay-log" id="relayLog"></div>' +
-          '<form class="chat-form" id="relayForm" autocomplete="off">' +
-            '<input id="relayInput" maxlength="280" aria-label="Mensaje">' +
-            '<button class="btn-sm primary" type="submit">Enviar</button>' +
-          "</form>" +
-          '<div class="online-strip"><span class="ol-title">En línea</span><div class="ol-list" id="relayOnline"></div></div>' +
-        "</div>"
-      );
-    },
-
+    /* Conectar un servidor Node opcional (salas de duelo y cuentas en línea). */
     viewBackendConnect: function () {
       const st = net().state;
       return (
         '<div class="la-card la-connect">' +
           '<div class="la-connect-head">Salas de duelo y cuentas en línea</div>' +
-          '<p class="la-note">El chat ya funciona sin servidor. Las salas de duelo y las cuentas con créditos necesitan el servidor Node del juego: si lo tienes encendido (o lo despliegas en un hosting gratis), pega aquí su dirección.</p>' +
+          '<p class="la-note">El chat en vivo está dentro de los combates y funciona sin servidor. Las salas de duelo y los tokens necesitan el servidor Node del juego: si lo tienes encendido (o lo despliegas en un hosting gratis), pega aquí su dirección.</p>' +
           '<form class="la-form" data-backend>' +
             '<input class="search" name="url" placeholder="https://mi-servidor.com" value="' + esc(st.backendHint || "") + '">' +
             '<button class="btn-sm primary" type="submit">Conectar</button>' +
@@ -11128,97 +11220,6 @@ JOJO.rebuildChapters();
           '<div class="p-msg" data-backend-msg></div>' +
         "</div>"
       );
-    },
-
-    /* ---- ciclo de vida del chat sin servidor ---- */
-    initRelay: function () {
-      if (this._relayReady || !JOJO.relay) return;
-      this._relayReady = true;
-      const r = JOJO.relay;
-      r.on("status", () => { this.paintRelay(); });
-      r.on("message", () => { this.paintRelay(); });
-      r.on("presence", () => { this.paintRelay(); });
-      r.on("channel", () => { this.paintRelay(); });
-      const st = net().state;
-      r.connect((st.account && st.account.name) || "Jugador");
-      r.setChannel("general");
-    },
-
-    paintRelay: function () {
-      const log = $("relayLog");
-      const tag = $("relayStatus");
-      const online = $("relayOnline");
-      const r = JOJO.relay;
-      if (!log || !r) return;
-      const st = net().state;
-      const me = (st.account && st.account.name) || r.name;
-      if (tag) {
-        tag.textContent = r.connected ? "conectado" : "reconectando…";
-        tag.className = "relay-status" + (r.connected ? " ok" : " warn");
-      }
-      const lista = r.messagesFor(r.channel);
-      log.innerHTML = lista.length
-        ? lista.map((m) => {
-            const mine = m.n === me;
-            return (
-              '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
-                '<span class="cm-av" aria-hidden="true">' + esc(initials(m.n)) + "</span>" +
-                '<div class="cm-body"><div class="cm-head"><b>' + esc(mine ? "Tú" : m.n) +
-                  "</b><time>" + clock(m.at) + '</time></div><p class="cm-text">' +
-                  esc(m.t) + "</p></div></div>"
-            );
-          }).join("")
-        : '<p class="chat-empty">' + (r.connected ? "Nadie ha escrito todavía en este canal." : "Conectando con el chat…") + "</p>";
-      log.scrollTop = log.scrollHeight;
-      if (online) {
-        const users = r.online();
-        online.innerHTML = users.length
-          ? users.map((n) => '<span class="ol-chip"><i>' + esc(initials(n)) + "</i>" + esc(n) + "</span>").join("")
-          : '<span class="ol-chip empty">nadie más conectado</span>';
-      }
-      const chans = $("relayChannels");
-      if (chans) {
-        chans.querySelectorAll("[data-relay-ch]").forEach((b) => {
-          b.classList.toggle("on", b.getAttribute("data-relay-ch") === r.channel);
-        });
-      }
-    },
-
-    bindRelay: function () {
-      const form = $("relayForm");
-      if (form && !form._bound) {
-        form._bound = true;
-        form.addEventListener("submit", (ev) => {
-          ev.preventDefault();
-          const input = $("relayInput");
-          const text = (input.value || "").trim();
-          if (!text) return;
-          if (!JOJO.relay.connected) { JOJO.ui && JOJO.ui.toast("Conectando con el chat, espera un segundo…"); return; }
-          JOJO.relay.send(text);
-          input.value = "";
-        });
-      }
-      const join = document.querySelector("form[data-relay-join]");
-      if (join && !join._bound) {
-        join._bound = true;
-        join.addEventListener("submit", (ev) => {
-          ev.preventDefault();
-          const code = (join.elements.code.value || "").trim().toLowerCase();
-          if (!code) return;
-          JOJO.relay.setChannel(code);
-          join.reset();
-          this.paintRelay();
-        });
-      }
-      const chans = $("relayChannels");
-      if (chans && !chans._bound) {
-        chans._bound = true;
-        chans.addEventListener("click", (ev) => {
-          const b = ev.target.closest("[data-relay-ch]");
-          if (!b) return;
-          JOJO.relay.setChannel(b.getAttribute("data-relay-ch"));
-        });
-      }
     },
 
     bindLocalAccount: function () {
@@ -11264,19 +11265,7 @@ JOJO.rebuildChapters();
     },
     viewLobby: function () {
       return (
-        '<div class="lobby-grid">' +
-          '<section class="lcard chat-card">' +
-            '<header class="lcard-head">' +
-              "<h3>Chat en vivo</h3>" +
-              '<span class="lcard-tag" id="lobbyStatusTag">—</span>' +
-            "</header>" +
-            '<div class="chat-log" id="lobbyChatList"></div>' +
-            '<form class="chat-form" id="lobbyChatForm" autocomplete="off">' +
-              '<input id="lobbyChatInput" maxlength="280" aria-label="Mensaje">' +
-              '<button class="btn-sm primary" type="submit">Enviar</button>' +
-            "</form>" +
-            '<div class="online-strip"><span class="ol-title">En línea</span><div class="ol-list" id="lobbyOnlineList"></div></div>' +
-          "</section>" +
+        '<div class="lobby-grid solo">' +
           '<section class="lcard rooms-card">' +
             '<header class="lcard-head">' +
               "<h3>Salas de duelo</h3>" +
@@ -11290,17 +11279,6 @@ JOJO.rebuildChapters();
     },
 
     bindLobby: function () {
-      const form = $("lobbyChatForm");
-      if (form) {
-        form.addEventListener("submit", (ev) => {
-          ev.preventDefault();
-          const input = $("lobbyChatInput");
-          const text = (input.value || "").trim();
-          if (!text) return;
-          net().chat(text);
-          input.value = "";
-        });
-      }
       const out = $("lobbyLogout");
       if (out) out.addEventListener("click", () => {
         net().logout();
@@ -11308,66 +11286,6 @@ JOJO.rebuildChapters();
         this.tab = "login";
         this.paintAll();
       });
-    },
-
-    /* ------------------------------ chat ------------------------------ */
-    paintChat: function () {
-      const list = $("lobbyChatList");
-      const tag = $("lobbyStatusTag");
-      const st = net().state;
-      if (tag) {
-        tag.textContent = st.connected ? "conectado" : "reconectando…";
-        tag.className = "lcard-tag" + (st.connected ? " ok" : " warn");
-      }
-      if (!list) return;
-      const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-      list.innerHTML = st.chat.length
-        ? st.chat.map((m) => {
-            const mine = st.account && m.fromId === st.account.id;
-            return (
-              '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
-                '<span class="cm-av" aria-hidden="true">' + esc(initials(m.from)) + "</span>" +
-                '<div class="cm-body">' +
-                  '<div class="cm-head"><b>' + esc(mine ? "Tú" : m.from) + "</b><time>" + clock(m.at) + "</time></div>" +
-                  '<p class="cm-text">' + esc(m.text) + "</p>" +
-                "</div>" +
-              "</div>"
-            );
-          }).join("")
-        : '<p class="chat-empty">Nadie ha escrito todavía. Rompe el hielo.</p>';
-      if (atBottom) list.scrollTop = list.scrollHeight;
-    },
-
-    /* aviso de mensajes nuevos cuando no estás en la pantalla */
-    markUnread: function () {
-      const onLobby = JOJO.ui && JOJO.ui.state.screen === "lobby";
-      if (onLobby) return;
-      this._unread = (this._unread || 0) + 1;
-      const nav = $("lobbyNav");
-      if (nav) {
-        nav.classList.add("has-unread");
-        nav.setAttribute("data-unread", this._unread > 9 ? "9+" : String(this._unread));
-      }
-    },
-
-    clearUnread: function () {
-      this._unread = 0;
-      const nav = $("lobbyNav");
-      if (nav) {
-        nav.classList.remove("has-unread");
-        nav.removeAttribute("data-unread");
-      }
-    },
-
-    paintOnline: function () {
-      const list = $("lobbyOnlineList");
-      if (!list) return;
-      const st = net().state;
-      list.innerHTML = st.online.length
-        ? st.online.map((u) =>
-            '<span class="ol-chip"><i>' + esc(initials(u.name)) + "</i>" + esc(u.name) + "</span>"
-          ).join("")
-        : '<span class="ol-chip empty">nadie más conectado</span>';
     },
 
     /* ------------------------------ salas ------------------------------ */
@@ -11434,10 +11352,11 @@ JOJO.rebuildChapters();
 
     viewAccounts: function () {
       const st = net().state;
+      const local = st.mode !== "online";
       const list = st.accounts || [];
       const rows = list.map((a) => {
         const isMe = st.account && a.id === st.account.id;
-        const provider = a.provider === "google" ? "Google" : "Clave";
+        const provider = a.provider === "google" ? "Google" : (local ? "Este navegador" : "Clave");
         const tokenCell = a.infiniteTokens
           ? '<b class="acc-inf">∞</b>'
           : String(a.tokens || 0);
@@ -11454,8 +11373,8 @@ JOJO.rebuildChapters();
             '<td class="acc-name" data-label="">' + esc(a.name) + (isMe ? ' <span class="acc-me">tú</span>' : "") +
               '<span class="acc-meta">' + provider + (a.email ? " · " + esc(a.email) : "") + "</span></td>" +
             '<td class="acc-stats" data-label="Marcador">' + a.wins + "V · " + a.battles + "C</td>" +
-            '<td class="acc-tokens" data-label="Tokens">' + tokenCell + "</td>" +
-            '<td class="acc-token-ops" data-label="">' + tokenOps + "</td>" +
+            (local ? "" : '<td class="acc-tokens" data-label="Tokens">' + tokenCell + "</td>" +
+              '<td class="acc-token-ops" data-label="">' + tokenOps + "</td>") +
             '<td class="acc-credits" data-label="Créditos"><input class="search mini num" type="number" min="0" max="99999" value="' + (a.credits || 0) + '" data-cred="' + esc(a.id) + '"></td>' +
             '<td class="acc-actions" data-label=""><button class="btn-sm" type="button" data-cred-save="' + esc(a.id) + '">Guardar</button></td>' +
           "</tr>"
@@ -11463,22 +11382,24 @@ JOJO.rebuildChapters();
       }).join("");
       return (
         '<div class="acc-panel">' +
-          '<header class="acc-head"><h4>Usuarios en línea y tokens</h4>' +
-            '<div class="acc-head-ops"><span class="acc-hint">Solo Yadiel ve este panel</span>' +
+          '<header class="acc-head"><h4>' + (local ? "Usuarios de este navegador" : "Usuarios en línea y tokens") + '</h4>' +
+            '<div class="acc-head-ops"><span class="acc-hint">' + (local ? "Sin servidor: se guardan aquí" : "Solo Yadiel ve este panel") + '</span>' +
               '<button class="btn-sm ghost" id="accReload" type="button">Actualizar</button></div></header>' +
           '<form class="acc-create" data-admin-create autocomplete="off">' +
             '<div class="ac-title">Crear usuario</div>' +
             '<label>Nombre<input class="search mini" name="name" maxlength="20" placeholder="Jugador"></label>' +
             '<label>Contraseña<input class="search mini" name="pass" type="password" maxlength="64" placeholder="clave"></label>' +
-            '<label>Tokens<input class="search mini num" name="tokens" type="number" min="0" value="5"></label>' +
+            (local ? "" : '<label>Tokens<input class="search mini num" name="tokens" type="number" min="0" value="5"></label>') +
             '<label>Créditos<input class="search mini num" name="credits" type="number" min="0" value="0"></label>' +
             '<button class="btn-sm primary" type="submit">Crear cuenta</button>' +
           "</form>" +
           (list.length
             ? '<div class="acc-scroll"><table class="acc-table">' +
-                "<thead><tr><th>Cuenta</th><th>Marcador</th><th>Tokens</th><th>Dar tokens</th><th>Créditos</th><th></th></tr></thead>" +
+                "<thead><tr><th>Cuenta</th><th>Marcador</th>" +
+                  (local ? "" : "<th>Tokens</th><th>Dar tokens</th>") +
+                  "<th>Créditos</th><th></th></tr></thead>" +
                 "<tbody>" + rows + "</tbody></table></div>"
-            : '<p class="acc-empty">Cargando las cuentas del servidor…</p>') +
+            : '<p class="acc-empty">' + (local ? "Aún no hay otros usuarios: crea el primero arriba." : "Cargando las cuentas del servidor…") + "</p>") +
           '<p class="p-msg" data-acc-msg></p>' +
         "</div>"
       );
@@ -11501,14 +11422,17 @@ JOJO.rebuildChapters();
         if (btn) btn.disabled = true;
         const res = await net().createAccount({
           name: f.name.value, pass: f.pass.value,
-          tokens: f.tokens.value, credits: f.credits.value
+          tokens: f.tokens ? f.tokens.value : 0, credits: f.credits.value
         });
         if (btn) btn.disabled = false;
         if (!res.ok) return show(res.error, "bad");
         form.reset();
-        f.tokens.value = 5; f.credits.value = 0;
+        if (f.tokens) f.tokens.value = 5;
+        f.credits.value = 0;
         JOJO.sfx && JOJO.sfx.confirm();
-        show("Cuenta creada: " + res.account.name + " · " + (res.account.tokens || 0) + " tokens", "ok");
+        show(res.local
+          ? "Usuario creado en este navegador: " + res.account.name + " · " + (res.account.credits || 0) + " créditos"
+          : "Cuenta creada: " + res.account.name + " · " + (res.account.tokens || 0) + " tokens", "ok");
         if (JOJO.ui) JOJO.ui.toast("Cuenta creada: " + res.account.name);
         this.paintRoomList();
       });
@@ -11945,6 +11869,216 @@ JOJO.rebuildChapters();
 
 </script>
 <script>
+/* ==== src/ui/chat.js ==== */
+/* =========================================================
+   ui/chat.js — chat en vivo dentro del combate
+   Usa el relay MQTT de net/relay.js, así que funciona sin servidor
+   propio (el juego vive en un dominio estático). Se abre con el
+   botón de la cabecera del combate y no tapa la barra de poderes.
+   ========================================================= */
+(function (global) {
+  "use strict";
+  const JOJO = global.JOJO;
+  if (!JOJO) return;
+  const $ = (id) => document.getElementById(id);
+  const esc = JOJO.util.esc;
+
+  function initials(name) {
+    const s = String(name || "?").trim();
+    const parts = s.split(/\s+/).filter(Boolean);
+    return ((parts[0] || "?")[0] + (parts[1] ? parts[1][0] : "")).toUpperCase();
+  }
+
+  function clock(at) {
+    const d = new Date(at || Date.now());
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+
+  const chat = JOJO.chatUI = {
+    built: false,
+    isOpen: false,
+    unread: 0,
+
+    /* ------------------------------ arranque ------------------------------ */
+    init: function () {
+      if (this.built) return;
+      this.built = true;
+      const self = this;
+
+      const btn = $("battleChatBtn");
+      if (btn) btn.addEventListener("click", function () { self.toggle(); });
+      const close = $("battleChatClose");
+      if (close) close.addEventListener("click", function () { self.close(); });
+      const overlay = $("battleChat");
+      if (overlay) {
+        overlay.addEventListener("click", function (ev) {
+          if (ev.target === overlay) self.close();
+        });
+      }
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && self.isOpen) self.close();
+      });
+
+      const form = $("relayForm");
+      if (form) {
+        form.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          const input = $("relayInput");
+          const text = (input.value || "").trim();
+          if (!text) return;
+          if (!JOJO.relay || !JOJO.relay.connected) {
+            JOJO.ui && JOJO.ui.toast("Conectando con el chat, espera un segundo…");
+            return;
+          }
+          if (JOJO.relay.send(text)) input.value = "";
+        });
+      }
+
+      const join = document.querySelector("#battleChat form[data-relay-join]");
+      if (join) {
+        join.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          const code = (join.elements.code.value || "").trim().toLowerCase();
+          if (!code) return;
+          JOJO.relay.setChannel(code);
+          join.reset();
+          self.paint();
+        });
+      }
+
+      const chans = $("relayChannels");
+      if (chans) {
+        chans.addEventListener("click", function (ev) {
+          const b = ev.target.closest("[data-relay-ch]");
+          if (!b) return;
+          JOJO.relay.setChannel(b.getAttribute("data-relay-ch"));
+          self.paint();
+        });
+      }
+
+      const r = JOJO.relay;
+      if (r) {
+        r.on("status", function () { self.paint(); });
+        r.on("message", function () {
+          if (!self.isOpen) { self.unread++; self.paintBadge(); }
+          self.paint();
+        });
+        r.on("presence", function () { self.paint(); });
+        r.on("channel", function () { self.paint(); });
+      }
+      this.paintBadge();
+    },
+
+    /* Nombre visible en el chat: el del perfil activo. */
+    myName: function () {
+      const p = JOJO.profiles && JOJO.profiles.current && JOJO.profiles.current();
+      const acc = JOJO.online && JOJO.online.state && JOJO.online.state.account;
+      return (p && p.name) || (acc && acc.name) || "Jugador";
+    },
+
+    /* Conecta solo la primera vez (o si se cayó y el usuario lo reabre). */
+    connect: function () {
+      const r = JOJO.relay;
+      if (!r) return;
+      if (!r.name) r.setName(this.myName());
+      if (r.connected || r.ws) return;
+      r.connect(this.myName());
+    },
+
+    /* El nombre del chat sigue al perfil activo (por si cambia de cuenta). */
+    syncName: function () {
+      const r = JOJO.relay;
+      if (r && r.connected && r.name !== this.myName()) r.setName(this.myName());
+    },
+
+    /* ------------------------------ abrir / cerrar ------------------------------ */
+    toggle: function () { this.isOpen ? this.close() : this.open(); },
+
+    open: function () {
+      const overlay = $("battleChat");
+      if (!overlay) return;
+      this.isOpen = true;
+      this.unread = 0;
+      this.paintBadge();
+      overlay.hidden = false;
+      this.syncName();
+      this.connect();
+      this.paint();
+      const self = this;
+      setTimeout(function () {
+        const input = $("relayInput");
+        if (input && self.isOpen) input.focus({ preventScroll: true });
+      }, 60);
+    },
+
+    close: function () {
+      const overlay = $("battleChat");
+      this.isOpen = false;
+      if (overlay) overlay.hidden = true;
+    },
+
+    paintBadge: function () {
+      const b = $("battleChatBadge");
+      if (!b) return;
+      if (this.unread > 0 && !this.isOpen) {
+        b.hidden = false;
+        b.textContent = this.unread > 9 ? "9+" : String(this.unread);
+      } else {
+        b.hidden = true;
+      }
+    },
+
+    /* ------------------------------ pintado ------------------------------ */
+    paint: function () {
+      const r = JOJO.relay;
+      const log = $("relayLog");
+      const tag = $("relayStatus");
+      const online = $("relayOnline");
+      if (!r) return;
+      if (tag) {
+        tag.textContent = r.connected ? "conectado" : "conectando…";
+        tag.className = "relay-status" + (r.connected ? " ok" : " warn");
+      }
+      if (!log) return;
+      const me = this.myName();
+      const lista = r.messagesFor(r.channel);
+      log.innerHTML = lista.length
+        ? lista.map(function (m) {
+            const mine = m.n === me;
+            return (
+              '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
+                '<span class="cm-av" aria-hidden="true">' + esc(initials(m.n)) + "</span>" +
+                '<div class="cm-body"><div class="cm-head"><b>' + esc(mine ? "Tú" : m.n) +
+                  "</b><time>" + clock(m.at) + '</time></div><p class="cm-text">' +
+                  esc(m.t) + "</p></div></div>"
+            );
+          }).join("")
+        : '<p class="chat-empty">' + (r.connected
+            ? "Nadie ha escrito todavía en este canal. Rompe el hielo."
+            : "Conectando con el chat…") + "</p>";
+      log.scrollTop = log.scrollHeight;
+
+      if (online) {
+        const users = r.online();
+        online.innerHTML = users.length
+          ? users.map(function (n) {
+              return '<span class="ol-chip"><i>' + esc(initials(n)) + "</i>" + esc(n) + "</span>";
+            }).join("")
+          : '<span class="ol-chip empty">nadie más conectado</span>';
+      }
+
+      const chans = $("relayChannels");
+      if (chans) {
+        chans.querySelectorAll("[data-relay-ch]").forEach(function (b) {
+          b.classList.toggle("on", b.getAttribute("data-relay-ch") === r.channel);
+        });
+      }
+    }
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
 /* ==== src/ui/updater.js ==== */
 /* =========================================================
    fx/../ui/updater.js — «hay una versión nueva» sin recargar a mano
@@ -12245,6 +12379,7 @@ JOJO.rebuildChapters();
       $("btnIntel").onclick = function () { JOJO.ui.openCharacter(self0.b.e.ch.id); };
       this.render();
       JOJO.ui.show("battle");
+      if (JOJO.chatUI) JOJO.chatUI.connect();
       JOJO.sfx.confirm();
 
       const self = this;
@@ -13008,6 +13143,12 @@ JOJO.rebuildChapters();
     JOJO.save.load();
     JOJO.ui.init();
     if (JOJO.lobby) JOJO.lobby.init();
+    if (JOJO.chatUI) {
+      JOJO.chatUI.init();
+      /* el broker tarda unos segundos en aceptar la conexión: se deja lista
+         en segundo plano para que el chat del combate abra al instante */
+      setTimeout(function () { JOJO.chatUI.connect(); }, 4000);
+    }
     if (JOJO.updater) JOJO.updater.init();
     gogogo();
     document.body.classList.add("ready");
